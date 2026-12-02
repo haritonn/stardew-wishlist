@@ -31,11 +31,12 @@ async fn health() -> &'static str {
     "ok"
 }
 
-async fn wishes(State(pool): State<SqlitePool>) -> Result<Json<Vec<WishResponse>>, HttpError> {
+async fn wishes(State(state): State<AppState>) -> Result<Json<Vec<WishResponse>>, HttpError> {
     let rows = sqlx::query_as::<_, WishResponse>(
-        "SELECT id, name, category, note FROM wishes ORDER BY id",
+        "SELECT id, name, category, note FROM wishes WHERE owner_id = (?) ORDER BY id",
     )
-    .fetch_all(&pool)
+    .bind(state.owner_id)
+    .fetch_all(&state.pool)
     .await
     .map_err(database_error)?;
 
@@ -43,7 +44,7 @@ async fn wishes(State(pool): State<SqlitePool>) -> Result<Json<Vec<WishResponse>
 }
 
 async fn create_wish(
-    State(pool): State<SqlitePool>,
+    State(state): State<AppState>,
     Json(data): Json<CreateWishRequest>,
 ) -> Result<(StatusCode, Json<WishResponse>), HttpError> {
     let card = WishCard::new(data.category, &data.name, None).map_err(|error| match error {
@@ -52,23 +53,37 @@ async fn create_wish(
     let (category, name, _) = card.into_parts();
 
     let row = sqlx::query_as::<_, WishResponse>(
-        "INSERT INTO wishes (name, category, note) VALUES (?, ?, ?)
+        "INSERT INTO wishes (name, category, note, owner_id) VALUES (?, ?, ?, ?)
          RETURNING id, name, category, note",
     )
     .bind(name)
     .bind(category.as_str())
     .bind(data.note)
-    .fetch_one(&pool)
+    .bind(state.owner_id)
+    .fetch_one(&state.pool)
     .await
     .map_err(database_error)?;
 
     Ok((StatusCode::CREATED, Json(row)))
 }
 
-pub(crate) fn build_app(pool: SqlitePool) -> Router {
+#[derive(Clone)]
+struct AppState {
+    pool: SqlitePool,
+    owner_id: i64,
+}
+
+impl AppState {
+    fn new(pool: SqlitePool, owner_id: i64) -> Self {
+        Self { pool, owner_id }
+    }
+}
+
+pub(crate) fn build_app(pool: SqlitePool, owner_id: i64) -> Router {
+    let state = AppState::new(pool, owner_id);
     Router::new()
         .route("/health", get(health))
         .route("/wishes", get(wishes).post(create_wish))
         .fallback_service(ServeDir::new("web"))
-        .with_state(pool)
+        .with_state(state)
 }

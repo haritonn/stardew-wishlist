@@ -10,8 +10,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .create_if_missing(true);
     let pool = SqlitePool::connect_with(db_options).await?;
     sqlx::migrate!().run(&pool).await?;
+    let id = sqlx::query_scalar(
+        "
+        INSERT INTO users (login) VALUES (?)
+        ON CONFLICT(login) DO UPDATE SET login = excluded.login
+        RETURNING id",
+    )
+    .bind("local")
+    .fetch_one(&pool)
+    .await?;
 
-    let app = routes::build_app(pool);
+    let app = routes::build_app(pool, id);
     let listener = TcpListener::bind("127.0.0.1:3000").await?;
     axum::serve(listener, app).await?;
     Ok(())
