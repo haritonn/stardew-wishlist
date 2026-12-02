@@ -2,6 +2,7 @@ use crate::cards::{CardError, Category, WishCard};
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
+use tower_http::services::ServeDir;
 
 #[derive(Deserialize)]
 struct CreateWishRequest {
@@ -68,5 +69,6 @@ pub(crate) fn build_app(pool: SqlitePool) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/wishes", get(wishes).post(create_wish))
+        .fallback_service(ServeDir::new("web"))
         .with_state(pool)
 }

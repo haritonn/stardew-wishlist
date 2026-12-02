@@ -1,6 +1,12 @@
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  login TEXT NOT NULL UNIQUE
+);
+
 CREATE TABLE wishes (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
   category TEXT NOT NULL,
-  note TEXT
+  note TEXT,
+  owner_id INTEGER NOT NULL REFERENCES users(id)
 )

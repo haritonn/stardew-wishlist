@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Для двоих — пиксельный альбом</title>
+<style>
+:root{--paper:#fcf7f4;--ink:#342728;--quiet:#685155;--line:#e6d6d3;--accent:#814954;--accent-hover:#62343f;--soft:#f4e3e1;--blush:#edcbd0;--red:#8a352d;--serif:Georgia,'Times New Roman',serif;--sans:'Trebuchet MS',Arial,sans-serif;--label:'Source Sans 3','Segoe UI',Arial,sans-serif}
+*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}h1,h2,h3,p,blockquote{margin:0}button,input,textarea,select{font:inherit}button,a,input,textarea,select{touch-action:manipulation}button{cursor:pointer}a{color:inherit;text-underline-offset:.25em}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button{color:inherit}button:disabled{cursor:default}.micro{font:500 .875rem/1.35 var(--label);color:var(--quiet)}
+.lab{background:#f7ebe7;border-bottom:1px solid var(--line);padding:.55rem max(1.2rem,calc((100vw - 1264px)/2));display:flex;align-items:center;gap:.45rem 1.6rem;flex-wrap:wrap}.lab>a{margin-left:auto;font-size:.81rem;min-height:44px;display:inline-flex;align-items:center}.variants{display:flex;gap:.2rem;flex-wrap:wrap}.variants button{font-size:.82rem;padding:.3rem .65rem}.canvas{max-width:1264px;margin:auto;padding:0 2rem 4rem}.mast{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding:.65rem 0}.brand{font:italic 1.6rem var(--serif);white-space:nowrap;letter-spacing:-.03em}.tabs{display:flex;gap:.3rem}.tab{padding:.55rem .85rem;font-size:.9rem}
+.variants button,.tab{border:0;background:none;min-height:44px;color:var(--quiet);text-underline-offset:.38em}.variants button:hover,.tab:hover{color:var(--accent-hover);text-decoration:underline;text-decoration-color:var(--blush)}.variants [aria-pressed=true],.tab[aria-pressed=true]{color:var(--accent);text-decoration:underline 2px;text-decoration-skip-ink:none}
+.intro{display:flex;justify-content:space-between;gap:1.6rem;align-items:end;padding:2.55rem 0 1.85rem}.intro h1{font:normal clamp(2.7rem,6.1vw,5.25rem)/1.01 var(--serif);letter-spacing:-.067em;margin:.48rem 0 .58rem}.subline{color:var(--quiet);font-size:.95rem}.intro-aside{display:flex;align-items:end;gap:1rem;flex-direction:column}.intro-aside .micro{text-align:right}.button{min-height:44px;padding:.5rem .85rem;border:1px solid var(--line);border-radius:4px;background:transparent;font-size:.9rem}.button:hover{background:var(--soft)}.solid{background:var(--soft);border-color:var(--blush);color:var(--ink)}.solid:hover{background:var(--blush)}.danger{color:#fff;background:var(--red);border-color:var(--red)}.danger:hover{background:#722a24}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.45rem;border-top:1px solid var(--line);padding-top:1.35rem}.card{min-width:0;display:grid;grid-template-rows:auto 1fr}.photo{position:relative;display:grid;place-items:center;aspect-ratio:4/3;min-width:0;overflow:hidden;background:var(--soft);color:var(--quiet);border-radius:4px}.photo img{width:100%;height:100%;inset:0;position:absolute;object-fit:cover}.photo span{font-size:.82rem;text-align:center;padding:.3rem}.card-body{display:flex;flex-direction:column;min-width:0;padding:.85rem 0 0}.card-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.15rem .65rem;margin-bottom:.3rem}.card h3{font:normal clamp(1.32rem,2.1vw,1.8rem)/1.13 var(--serif);letter-spacing:-.035em;overflow-wrap:anywhere}.price{white-space:nowrap;font-size:.89rem;font-weight:bold;font-variant-numeric:tabular-nums}.note{font:italic 1rem/1.43 var(--serif);color:var(--quiet);white-space:pre-wrap;overflow-wrap:anywhere}.card-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 .55rem;margin-top:auto;padding-top:.45rem}.shop,.text-button{min-height:44px;display:inline-flex;align-items:center;font-size:.83rem;color:var(--accent);font-weight:bold}.shop{max-width:100%}.text-button{padding:.35rem 0;border:0;background:transparent;text-decoration:underline;text-underline-offset:.25em}.text-button:hover,.shop:hover{color:var(--accent-hover)}
+[data-layout=album]{grid-template-columns:1.6fr 1fr 1fr;gap:clamp(1rem,3vw,2.65rem)}[data-layout=album] .card:not(:first-child){padding-top:2.35rem;align-self:start}[data-layout=album] .card:first-child .photo{aspect-ratio:1.32}[data-layout=album] .card:first-child h3{font-size:clamp(1.58rem,2.7vw,2.2rem)}[data-layout=album] .card:not(:first-child) .card-head{display:block}[data-layout=album] .card:not(:first-child) .price{display:block;margin:.25rem 0}[data-layout=grid] .card-body{padding:.9rem 1rem .5rem}[data-layout=grid] .card{background:#fffdfa;border:1px solid var(--line);border-radius:7px;overflow:hidden}[data-layout=grid] .photo{border-radius:0}[data-layout=list]{grid-template-columns:1fr;gap:0;max-width:840px;padding-top:0}[data-layout=list] .card{grid-template-columns:clamp(100px,24vw,180px) minmax(0,1fr);grid-template-rows:auto;border-bottom:1px solid var(--line);gap:clamp(.65rem,3vw,1.85rem);padding:1rem 0}[data-layout=list] .card-body{padding:0}[data-layout=list] .card h3{font-size:clamp(1.22rem,2.6vw,1.8rem)}[data-layout=list] .photo{align-self:start}.empty{grid-column:1/-1;padding:2rem 1rem;text-align:center;border:1px dashed #b1ad9e;color:var(--quiet)}
+.report{border-top:1px solid var(--line);padding-top:2.2rem;margin-top:3rem}.report>h2{font:normal clamp(1.7rem,4vw,2.55rem) var(--serif);margin:.35rem 0 .6rem}.report>p{max-width:65ch;color:var(--quiet)}.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.75rem;margin:1.3rem 0}.report-grid>section{border-top:1px solid var(--line);padding-top:.75rem}.report-grid h3{font:normal 1.4rem var(--serif);margin:0 0 .35rem}.report-grid p,.report details{font-size:.92rem;color:var(--quiet)}.report details{border-top:1px solid var(--line);padding:.45rem 0}.report summary{min-height:44px;padding:.65rem 0;cursor:pointer;color:var(--ink);font-weight:bold}.report details p{max-width:78ch;margin-bottom:.6rem}.report details ul{padding-left:1.25rem}.report details li{margin:.4rem 0}.report details a{display:inline-block}
+dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);border:1px solid #a87e81;border-radius:8px;padding:clamp(1rem,4vw,1.65rem);overflow:auto}dialog::backdrop{background:#342728a8}dialog h2{font:normal 1.9rem/1.16 var(--serif);margin:.22rem 0 .65rem}dialog p{color:var(--quiet);font-size:.9rem;margin-bottom:.8rem}body:has(dialog[open]){overflow:hidden}.form-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,.45fr);gap:.75rem}.form-fields label{display:grid;align-content:start;gap:.2rem;font-size:.88rem;font-weight:bold}.full{grid-column:1/-1}input:not([type=file]),textarea,select{width:100%;min-height:44px;border:1px solid #a87e81;background:#fffdfa;border-radius:4px;padding:.45rem .6rem;color:inherit}textarea{resize:vertical;min-height:72px}input[type=file]{width:100%;min-height:44px;font-size:.83rem;padding:.4rem 0}input::file-selector-button{border:1px solid var(--line);border-radius:4px;background:#fffdfa;padding:.4rem .5rem;margin-right:.5rem}.pair{display:grid;grid-template-columns:minmax(0,1fr) 4.65rem;gap:.35rem}#preview{max-width:10rem;max-height:7rem;object-fit:contain;display:block;border-radius:4px}.palette{display:flex;gap:.55rem;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:.85rem}.palette .remove{margin-right:auto;color:var(--red)}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}.toast{position:fixed;bottom:1rem;right:1rem;left:auto;max-width:calc(100% - 2rem);background:var(--accent);color:white;border-radius:5px;padding:.6rem .85rem;z-index:2;font-size:.9rem}.toast:empty{display:none}
+@media (max-width:850px){.canvas{padding-inline:1.25rem}[data-layout=album]{gap:1rem;grid-template-columns:1.25fr 1fr 1fr}.lab>a{margin-left:0}.intro{padding-top:2rem}.report-grid{gap:1rem}}
+@media (max-width:620px){.canvas{padding-inline:1rem}.lab{padding-inline:1rem;gap:0 .45rem}.lab>a{margin-left:auto}.variants{order:3;flex:0 0 100%}.variants button{font-size:.79rem;padding-inline:.53rem}.mast{align-items:flex-start;flex-direction:column;gap:.15rem;padding:.75rem 0 .42rem}.tabs{width:100%}.tab{flex:1;padding-inline:.5rem;white-space:nowrap}.intro{align-items:start;flex-direction:column;gap:.85rem;padding:1.35rem 0 1.1rem}.intro-aside{align-items:start;gap:.3rem}.intro-aside .micro{text-align:left}.cards:not([data-layout=list]){grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .7rem}.cards[data-layout=album] .card{grid-column:1/-1;padding-top:0}.cards[data-layout=album] .card:not(:first-child) .card-head{display:flex}.cards[data-layout=grid] .photo{aspect-ratio:1}.cards[data-layout=grid] .card-body{padding:.55rem .55rem .2rem}.cards[data-layout=grid] .card h3{font-size:1.13rem}.cards[data-layout=grid] .note{font-size:.93rem}.report-grid{grid-template-columns:1fr;gap:.85rem}}
+@media (max-width:405px){.form-fields{grid-template-columns:1fr}.intro h1{font-size:2.65rem}}
+.wish-kind{align-self:start;margin-bottom:.3rem;color:var(--accent);font-weight:600}
+.photo span{font-size:1.75rem;color:var(--accent)}
+.card-footer:not(:has(:not([hidden]))){display:none}
+</style>
+<link rel="stylesheet" href="retro.css">
+</head>
+<body>
+<aside class="lab" aria-label="Вид списка">
+  <span class="micro">Вид списка</span>
+  <div class="variants" role="group" aria-label="Композиция карточек">
+    <button type="button" data-variant="grid" aria-pressed="false">01 · Сетка</button>
+    <button type="button" data-variant="album" aria-pressed="true">02 · Альбом</button>
+    <button type="button" data-variant="list" aria-pressed="false">03 · Список</button>
+  </div>
+
+</aside>
+<main class="canvas">
+  <header class="mast">
+    <span class="brand">Для двоих</span>
+
+    <span class="window-heart" aria-hidden="true"></span>
+  </header>
+  <section aria-labelledby="page-title">
+    <div class="intro">
+      <div>
+        <p class="micro">Локальная версия · один список</p>
+        <h1 id="page-title">Желания</h1>
+        <p class="subline">Подарки и идеи о том, что можно сделать вдвоём.</p>
+      </div>
+      <img class="wish-room" src="assets/wish-room.svg" width="160" height="76" alt="">
+      <div class="intro-aside">
+        <button id="add" class="button solid" type="button" disabled>+ Добавить желание</button>
+        <span id="count" class="micro"></span>
+      </div>
+    </div>
+    <p id="list-status" class="empty" role="status">Загружаем желания…</p>
+    <button id="retry" class="button" type="button" hidden>Повторить загрузку</button>
+    <div id="cards" class="cards" data-layout="album"></div>
+  </section>
+</main>
+<template id="card-template">
+  <article class="card">
+    <div class="photo" aria-hidden="true"><span>♡</span></div>
+    <div class="card-body">
+      <p class="wish-kind micro"></p>
+      <div class="card-head"><h3></h3></div>
+      <blockquote class="note"></blockquote>
+
+    </div>
+  </article>
+</template>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="wish-form">
+    <h2 id="editor-title">Новое желание</h2>
+    <p>Сохрани подарок или идею на двоих.</p>
+    <div class="form-fields">
+      <label>Название <input name="name" required maxlength="80" autocomplete="off" autofocus></label>
+      <label>Тип желания <select name="category"><option value="gift">Подарок</option><option value="together">Вместе</option></select></label>
+      <label class="full">Твой комментарий (необязательно) <textarea name="note" rows="2" maxlength="300"></textarea></label>
+
+    </div>
+    <p id="form-error" role="alert"></p>
+    <div class="palette"><button id="cancel-edit" class="button" type="button">Отмена</button><button type="submit" class="button solid">Сохранить</button></div>
+  </form>
+</dialog>
+
+<p id="status" class="toast" role="status" aria-atomic="true"></p>
+<script src="wishes.js"></script>
+</body>
+</html>
