@@ -110,6 +110,28 @@ async fn create_wish(
     Ok((StatusCode::CREATED, Json(row)))
 }
 
+// /partner/wishes get
+async fn partner_wishes(
+    State(state): State<AppState>,
+    session: Session,
+) -> Result<Json<Vec<WishResponse>>, HttpError> {
+    let user_id = require_user_id(&session).await?;
+    let rows = sqlx::query_as::<_, WishResponse>(
+        "SELECT wishes.id, wishes.name, wishes.category, wishes.note FROM wishes
+        JOIN users ON wishes.owner_id = users.id
+        WHERE users.id != (?)
+        AND users.password_hash IS NOT NULL
+        ORDER BY wishes.id
+        ",
+    )
+    .bind(user_id)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(database_error)?;
+
+    Ok(Json(rows))
+}
+
 #[derive(Clone)]
 struct AppState {
     pool: SqlitePool,
@@ -177,6 +199,7 @@ pub(crate) fn build_app(pool: SqlitePool) -> Router {
         .route("/health", get(health))
         .route("/wishes", get(wishes).post(create_wish))
         .route("/login", post(login))
+        .route("/partner/wishes", get(partner_wishes))
         .layer(session_manager)
         .fallback_service(ServeDir::new("web"))
         .with_state(state)

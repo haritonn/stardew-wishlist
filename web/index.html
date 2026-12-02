@@ -25,7 +25,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 <link rel="stylesheet" href="retro.css">
 </head>
 <body>
-<aside class="lab" aria-label="Вид списка">
+<aside id="layouts" class="lab" aria-label="Вид списка" hidden>
   <span class="micro">Вид списка</span>
   <div class="variants" role="group" aria-label="Композиция карточек">
     <button type="button" data-variant="grid" aria-pressed="false">01 · Сетка</button>
@@ -37,19 +37,33 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 <main class="canvas">
   <header class="mast">
     <span class="brand">Для двоих</span>
-
+    <nav id="lists" class="tabs" aria-label="Списки желаний" hidden>
+      <button class="tab" type="button" data-list="own" aria-pressed="true">Мои желания</button>
+      <button class="tab" type="button" data-list="partner" aria-pressed="false">Желания партнёра</button>
+    </nav>
     <span class="window-heart" aria-hidden="true"></span>
   </header>
-  <section aria-labelledby="page-title">
+  <section id="sign-in" aria-labelledby="login-title" hidden>
+    <form id="login-form" method="post">
+      <h1 id="login-title">Вход в альбом</h1>
+      <p class="subline">Войди, чтобы открыть ваши списки желаний.</p>
+      <div class="form-fields">
+        <label class="full">Логин <input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="full">Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+      </div>
+      <p id="login-error" role="alert"></p>
+      <div class="palette"><button class="button solid" type="submit">Войти</button></div>
+    </form>
+  </section>
+  <section id="album" aria-labelledby="page-title">
     <div class="intro">
       <div>
-        <p class="micro">Локальная версия · один список</p>
-        <h1 id="page-title">Желания</h1>
+        <h1 id="page-title" tabindex="-1">Мои желания</h1>
         <p class="subline">Подарки и идеи о том, что можно сделать вдвоём.</p>
       </div>
       <img class="wish-room" src="assets/wish-room.svg" width="160" height="76" alt="">
       <div class="intro-aside">
-        <button id="add" class="button solid" type="button" disabled>+ Добавить желание</button>
+        <button id="add" class="button solid" type="button" disabled hidden>+ Добавить желание</button>
         <span id="count" class="micro"></span>
       </div>
     </div>

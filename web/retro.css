@@ -46,6 +46,12 @@ body {
 .window-heart {display:block;margin-left:auto;opacity:.92}
 .tabs {margin-left:auto;width:auto;gap:.4rem}
 .tab {padding-inline:.5rem}
+.lab[hidden] + .canvas {margin-top:clamp(1rem,5vh,3rem)}
+#sign-in {max-width:26rem;margin:0 auto;padding:clamp(1.25rem,5vw,2.5rem) 0 .5rem}
+#login-title {font:400 clamp(1.4rem,5vw,2rem)/1.2 var(--pixel)}
+#sign-in .subline {margin:.45rem 0 1.15rem}
+#login-error {margin-top:.65rem;color:var(--red)}
+#login-error:empty {display:none}
 .intro {
   display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
   align-items:center;gap:.5rem 1.25rem;padding:1.55rem 0 1.05rem;
