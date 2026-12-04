@@ -8,8 +8,9 @@ const loginError = $('#login-error');
 const album = $('#album');
 const lists = $('#lists');
 const listButtons = lists.querySelectorAll('[data-list]');
-const layouts = $('#layouts');
+const entriesHeading = $('#entries-heading');
 const cards = $('#cards');
+const profilePanelElement = $('.profile-panel');
 const listStatus = $('#list-status');
 const retry = $('#retry');
 const add = $('#add');
@@ -18,22 +19,87 @@ const form = $('#wish-form');
 const submit = form.querySelector('[type=submit]');
 const cancel = $('#cancel-edit');
 const formError = $('#form-error');
-const plural = new Intl.PluralRules('ru');
-const wishWords = {one: 'желание', few: 'желания', many: 'желаний', other: 'желания'};
+
 const listEndpoints = {own: '/wishes', partner: '/partner/wishes'};
 let activeList = 'own';
 let listRequest;
 let wishes = [];
 let saving = false;
+let editingId = null;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const cardMotion = new WeakMap();
+let showingAlbum = false;
+
+reduceMotion.addEventListener('change', () => {
+  if (reduceMotion.matches) {
+    for (const element of [profilePanelElement, listStatus, ...cards.children]) {
+      for (const animation of element.getAnimations()) animation.cancel();
+    }
+  }
+});
+
+function setLoading(loading) {
+  album.setAttribute('aria-busy', String(loading));
+  album.classList.toggle('album-pending', loading && showingAlbum);
+  profilePanelElement.inert = cards.inert = loading;
+}
+
+function reveal(element) {
+  if (!reduceMotion.matches && !element.hidden) {
+    element.animate([{opacity: .45, translate: '0 4px'}, {opacity: 1, translate: '0 0'}], {
+      duration: 210, easing: 'cubic-bezier(.2,.7,.25,1)',
+    });
+  }
+}
+
+function cardPositions() {
+  return reduceMotion.matches ? null : new Map([...cards.children].map(card => [card.dataset.wishId, card.getBoundingClientRect()]));
+}
+
+function animateCards(previous, revealNew = false) {
+  if (!previous || reduceMotion.matches) return;
+  const elements = [...cards.children];
+  for (const card of elements) cardMotion.get(card)?.cancel();
+  const positions = elements.map(card => card.getBoundingClientRect());
+  for (const [index, card] of elements.entries()) {
+    const before = previous.get(card.dataset.wishId);
+    if (!before) {
+      if (revealNew) reveal(card);
+      continue;
+    }
+    const after = positions[index];
+    const x = before.left - after.left, y = before.top - after.top;
+    if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
+    cardMotion.set(card, card.animate([{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}], {
+      duration: 240, easing: 'cubic-bezier(.2,.7,.25,1)',
+    }));
+  }
+}
 
 function showSignIn(message = '') {
+  listRequest?.abort();
+  delete document.body.dataset.theme;
+  delete document.body.dataset.scene;
+  showingAlbum = false;
+  setLoading(false);
+  visibleProfile = null;
+  profileForm.reset();
+  form.reset();
+  draftPortrait = null;
+  draftBanner = '';
+  showPortraitDraft();
+  $('#profile-photo').removeAttribute('src');
+  $('#profile-banner').style.removeProperty('--banner-art');
+  $('#banner-preview').style.removeProperty('--banner-art');
+  $('#profile-name').textContent = '';
+  $('#profile-note').textContent = '';
   if (editor.open) editor.close();
   if (profileEditor.open) profileEditor.close();
   wishes = [];
   cards.replaceChildren();
-  $('#count').textContent = '';
+
   $('#status').textContent = '';
-  lists.hidden = layouts.hidden = album.hidden = true;
+  lists.hidden = entriesHeading.hidden = album.hidden = true;
   loginError.textContent = message;
   signIn.hidden = false;
   loginForm.elements.login.focus();
@@ -44,6 +110,7 @@ function render() {
   cards.replaceChildren();
   for (const wish of wishes) {
     const card = $('#card-template').content.cloneNode(true);
+    card.querySelector('.card').dataset.wishId = wish.id;
     const kind = card.querySelector('.wish-kind');
     kind.dataset.kind = wish.category;
     kind.textContent = wish.category === 'together' ? 'Вместе' : 'Подарок';
@@ -52,9 +119,14 @@ function render() {
     note.hidden = !wish.note;
     if (wish.note) note.textContent = `«${wish.note}»`;
     renderWishDetails(card, wish, activeList);
+    if (activeList === 'own') {
+      card.querySelector('.wish-actions').hidden = false;
+      card.querySelector('.wish-edit').addEventListener('click', () => openWish(wish));
+      card.querySelector('.wish-delete').addEventListener('click', () => deleteWish(wish));
+    }
     cards.append(card);
   }
-  $('#count').textContent = `${wishes.length} ${wishWords[plural.select(wishes.length)]}`;
+
   listStatus.textContent = activeList === 'own'
     ? 'Пока нет желаний. Добавь первое!'
     : 'В списке партнёра пока нет желаний.';
@@ -68,36 +140,58 @@ async function loadWishes({afterLogin = false} = {}) {
   const {signal} = listRequest;
   const endpoint = listEndpoints[activeList];
   const isOwn = activeList === 'own';
+  // Keep the last complete page in place until the next profile and list arrive together.
+  setLoading(true);
   for (const button of listButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.list === activeList));
   }
-  $('#page-title').textContent = isOwn ? 'Мои желания' : 'Желания партнёра';
-  $('#count').textContent = '';
-  cards.replaceChildren();
-  add.hidden = !isOwn || lists.hidden;
   add.disabled = true;
   retry.hidden = true;
-  listStatus.hidden = false;
-  listStatus.textContent = 'Загружаем желания…';
+  if (!showingAlbum) {
+    profilePanelElement.hidden = true;
+    listStatus.hidden = false;
+    listStatus.textContent = 'Загружаем альбом…';
+  }
   try {
-    const response = await fetch(endpoint, {signal});
+    const [response, profileResponse] = await Promise.all([
+      fetch(endpoint, {signal}), fetch(profileEndpoints[activeList], {signal}),
+    ]);
     if (signal.aborted) return;
-    if (response.status === 401) {
+    if (response.status === 401 || profileResponse.status === 401) {
       showSignIn(afterLogin ? 'Не удалось сохранить сессию. Проверь, что браузер принимает cookie.' : '');
       return;
     }
     if (!response.ok) throw new Error(`GET ${endpoint}: ${response.status}`);
-    const items = await response.json();
+    const missingPartner = !isOwn && profileResponse.status === 404;
+    if (!profileResponse.ok && !missingPartner) throw new Error(`Profile request: ${profileResponse.status}`);
+    const [items, profile] = await Promise.all([response.json(), missingPartner ? null : profileResponse.json()]);
     if (signal.aborted) return;
     if (!Array.isArray(items)) throw new Error('Expected a list of wishes');
+    visibleProfile = profile;
+    $('#page-title').textContent = isOwn ? 'Мои желания' : 'Желания партнёра';
     wishes = items.reverse(); // The API returns oldest first; show newest first.
     render();
-    lists.hidden = layouts.hidden = false;
+    profilePanelElement.hidden = false;
+    signIn.hidden = true;
+    album.hidden = false;
+    lists.hidden = entriesHeading.hidden = false;
     add.hidden = add.disabled = !isOwn;
+    showingAlbum = true;
+    reveal(profilePanelElement);
+    reveal(listStatus);
+    animateCards(new Map(), true);
   } catch {
     if (signal.aborted) return;
-    listStatus.textContent = 'Не удалось загрузить желания.';
+    showingAlbum = false;
+    visibleProfile = null;
+    wishes = [];
+    cards.replaceChildren();
+    profilePanelElement.hidden = true;
+    listStatus.hidden = false;
+    listStatus.textContent = 'Не удалось загрузить альбом.';
     retry.hidden = false;
+  } finally {
+    if (!signal.aborted) setLoading(false);
   }
 }
 
@@ -116,6 +210,10 @@ loginForm.addEventListener('submit', async event => {
     if (response.status === 401) {
       loginError.textContent = 'Неверный логин или пароль.';
       password.select();
+      return;
+    }
+    if (response.status === 429) {
+      loginError.textContent = 'Слишком много попыток. Попробуй через минуту.';
       return;
     }
     if (response.status !== 204) throw new Error(`POST /login: ${response.status}`);
@@ -147,12 +245,36 @@ function updateNotePlaceholder() {
 }
 
 form.elements.category.addEventListener('change', updateNotePlaceholder);
-add.addEventListener('click', () => {
+function updateRating() {
+  const {rated, hearts} = form.elements;
+  hearts.disabled = !rated.checked;
+  const value = Number(hearts.value) / 2;
+  hearts.setAttribute('aria-valuetext', `${String(value).replace('.', ',')} из 5`);
+  renderHearts($('#heart-preview'), rated.checked ? value : null);
+}
+function openWish(wish) {
+  if (saving || activeList !== 'own') return;
   form.reset();
+  editingId = wish?.id ?? null;
+  $('#editor-title').textContent = wish ? 'Изменить желание' : 'Новое желание';
+  if (wish) {
+    const fields = form.elements;
+    fields.name.value = wish.name;
+    fields.category.value = wish.category;
+    fields.note.value = wish.note ?? '';
+    fields.url.value = wish.url ?? '';
+    if (wish.price_kopecks != null) fields.price.value = (wish.price_kopecks / 100).toFixed(2).replace('.', ',');
+    fields.rated.checked = wish.wish_strength != null;
+    if (fields.rated.checked) fields.hearts.value = wish.wish_strength;
+  }
   formError.textContent = '';
   updateNotePlaceholder();
+  updateRating();
   editor.showModal();
-});
+}
+add.addEventListener('click', () => openWish());
+form.elements.rated.addEventListener('change', updateRating);
+form.elements.hearts.addEventListener('input', updateRating);
 cancel.addEventListener('click', () => editor.close());
 editor.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
 retry.addEventListener('click', () => loadWishes());
@@ -167,30 +289,43 @@ form.addEventListener('submit', async event => {
     form.elements.name.focus();
     return;
   }
+  const rawUrl = data.get('url').trim();
+  const url = rawUrl ? httpUrl(rawUrl) : null;
+  const rawPrice = data.get('price').trim();
+  const parts = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(rawPrice);
+  const price = parts ? Number(parts[1]) * 100 + Number((parts[2] ?? '').padEnd(2, '0')) : null;
+  if ((rawUrl && !url) || (rawPrice && (price === null || !Number.isSafeInteger(price)))) {
+    formError.textContent = 'Укажи ссылку с HTTP(S) и цену в рублях, например 1499,90.';
+    return;
+  }
 
   saving = true;
   submit.disabled = true;
   cancel.disabled = true;
   formError.textContent = '';
   try {
-    const response = await fetch('/wishes', {
-      method: 'POST',
+    const id = editingId;
+    const response = await fetch(id === null ? '/wishes' : `/wishes/${id}`, {
+      method: id === null ? 'POST' : 'PUT',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name, category: data.get('category'), note: data.get('note').trim() || null}),
+      body: JSON.stringify({name, category: data.get('category'), note: data.get('note').trim() || null, url, price_kopecks: price, wish_strength: data.has('rated') ? Number(data.get('hearts')) : null}),
     });
     if (response.status === 401) {
       showSignIn('Сессия закончилась. Войди снова, чтобы добавить желание.');
       return;
     }
-    if (response.status !== 201) {
+    if (response.status !== (id === null ? 201 : 200)) {
       formError.textContent = response.status === 422
         ? 'Сервер отклонил данные. Проверь название и категорию.'
         : 'Не удалось сохранить желание. Попробуй ещё раз.';
       return;
     }
     const saved = await response.json();
-    wishes.unshift(saved);
+    const previous = cardPositions();
+    if (id === null) wishes.unshift(saved);
+    else wishes = wishes.map(wish => wish.id === id ? saved : wish);
     render();
+    animateCards(previous, true);
     editor.close();
     $('#status').textContent = 'Желание сохранено.';
   } catch {
@@ -202,13 +337,39 @@ form.addEventListener('submit', async event => {
   }
 });
 
-for (const button of document.querySelectorAll('[data-variant]')) {
-  button.addEventListener('click', () => {
-    cards.dataset.layout = button.dataset.variant;
-    for (const option of document.querySelectorAll('[data-variant]')) {
-      option.setAttribute('aria-pressed', String(option === button));
+async function deleteWish(wish) {
+  if (saving || activeList !== 'own' || !window.confirm(`Удалить «${wish.name}»?`)) return;
+  saving = true;
+  try {
+    const response = await fetch(`/wishes/${wish.id}`, {method: 'DELETE'});
+    if (response.status === 401) return showSignIn('Сессия закончилась. Войди снова.');
+    if (response.status !== 204) throw new Error(`DELETE: ${response.status}`);
+    if (activeList === 'own' && !cards.inert && showingAlbum) {
+      const previous = cardPositions();
+      wishes = wishes.filter(item => item.id !== wish.id);
+      render();
+      animateCards(previous);
+    } else if (activeList === 'own') {
+      // Re-read if a concurrent tab switch started its GET before the deletion committed.
+      await loadWishes();
     }
-  });
+    $('#status').textContent = 'Желание удалено.';
+  } catch {
+    $('#status').textContent = 'Не удалось удалить желание. Обнови список и попробуй снова.';
+  } finally { saving = false; }
 }
+
+$('#logout').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  if (saving || savingProfile || button.disabled) return;
+  button.disabled = true;
+  try {
+    const response = await fetch('/logout', {method: 'POST'});
+    if (response.status !== 204) throw new Error(`Logout: ${response.status}`);
+    showSignIn();
+  } catch {
+    $('#status').textContent = 'Не удалось выйти. Попробуй ещё раз.';
+  } finally { button.disabled = false; }
+});
 
 loadWishes();

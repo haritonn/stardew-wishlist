@@ -11,6 +11,8 @@ CREATE TABLE wishes (
   note TEXT,
   url TEXT,
   price_kopecks INTEGER CHECK (price_kopecks >= 0),
-  wish_strength DECIMAL(2, 1) CHECK (wish_strength BETWEEN 0 AND 5),
+  wish_strength INTEGER CHECK (
+    wish_strength IS NULL OR (typeof(wish_strength) = 'integer' AND wish_strength BETWEEN 0 AND 10)
+  ),
   owner_id INTEGER NOT NULL REFERENCES users(id)
 )

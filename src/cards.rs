@@ -5,6 +5,7 @@ pub(crate) enum CardError {
     EmptyName,
     InvalidUrl,
     NegativePrice,
+    InvalidWishStrength,
 }
 
 #[derive(Deserialize)]
@@ -29,7 +30,8 @@ pub(crate) struct WishCard {
     note: Option<String>,
     url: Option<Url>,
     price_kopecks: Option<i64>,
-    wish_strength: Option<f32>,
+    // The value counts half-hearts.
+    wish_strength: Option<i64>,
 }
 
 impl WishCard {
@@ -39,7 +41,7 @@ impl WishCard {
         note: Option<String>,
         url: Option<&str>,
         price_kopecks: Option<i64>,
-        wish_strength: Option<f32>,
+        wish_strength: Option<i64>,
     ) -> Result<Self, CardError> {
         let name = name.trim();
         if name.is_empty() {
@@ -48,6 +50,9 @@ impl WishCard {
         let url = normalize_url(url)?;
         if price_kopecks.is_some_and(|price| price < 0) {
             return Err(CardError::NegativePrice);
+        }
+        if wish_strength.is_some_and(|strength| !(0..=10).contains(&strength)) {
+            return Err(CardError::InvalidWishStrength);
         }
         Ok(Self {
             category,
@@ -79,7 +84,7 @@ impl WishCard {
         self.price_kopecks
     }
 
-    pub(crate) fn wish_strength(&self) -> Option<f32> {
+    pub(crate) fn wish_strength(&self) -> Option<i64> {
         self.wish_strength
     }
 }

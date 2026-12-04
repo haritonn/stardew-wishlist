@@ -1,38 +1,24 @@
 'use strict';
 
-// Appearance is device-local until the server exposes account profiles.
+// Defaults carry no user data. Published choices come from the profile response.
 const previewProfiles = {
-  own: {name: 'Мой профиль', photo: 'local-reference-assets/demo-Elliott.png', appearance: {scene: 'coast', tone: 'honey', message: '', banner: 'waves', skill: '', items: ['', '', '']}},
-  partner: {name: 'Партнёр', photo: 'local-reference-assets/demo-Leah.png', appearance: {scene: 'coast', tone: 'honey', message: '', banner: 'waves', skill: '', items: ['', '', '']}},
+  own: {photo: 'local-reference-assets/demo-Elliott.png', appearance: {scene: 'coast', tone: 'honey', banner: 'waves', items: ['', '', '']}},
+  partner: {photo: 'local-reference-assets/demo-Leah.png', appearance: {scene: 'coast', tone: 'honey', banner: 'waves', items: ['', '', '']}},
 };
+const profileEndpoints = {own: '/profile', partner: '/partner/profile'};
+let visibleProfile = null;
+const referenceArt = new Image();
+referenceArt.onerror = () => document.documentElement.classList.add('no-local-art');
+referenceArt.src = 'local-reference-assets/portrait-dialog-frame.png';
 const profileUpload = document.querySelector('#profile-upload');
-const albumTheme = document.querySelector('#album-theme');
-const themeKey = 'wishlist-album-theme';
-const initialTheme = 'rose';
-let selectedTheme = initialTheme;
-try {
-  const savedTheme = localStorage.getItem(themeKey);
-  if ([...albumTheme.options].some(option => option.value === savedTheme)) selectedTheme = savedTheme;
-} catch { /* The theme is still selectable without storage. */ }
-function applyTheme() {
-  albumTheme.value = selectedTheme;
-  document.body.dataset.theme = selectedTheme;
-}
-applyTheme();
-window.addEventListener('pageshow', applyTheme);
-albumTheme.addEventListener('change', () => {
-  selectedTheme = albumTheme.value;
-  applyTheme();
-  try { localStorage.setItem(themeKey, selectedTheme); } catch { /* Keep the choice for this tab. */ }
-});
+const albumThemes = new Map([['honey', 'honey'], ['rose', 'rose'], ['fern', 'mint'], ['mist', 'lilac']]);
 const profileEditor = document.querySelector('#profile-editor');
 const profileForm = document.querySelector('#profile-form');
+const profileSaveError = document.querySelector('#profile-save-error');
+let savingProfile = false;
 const profilePanel = document.querySelector('.profile-panel');
 const profileNote = document.querySelector('#profile-note');
-const scenes = [...profileForm.elements.scene.options].map(option => option.value);
-const tones = [...profileForm.elements.tone].map(input => input.value);
-const appearanceKey = 'wishlist-local-profile-appearance';
-const ownAppearance = previewProfiles.own.appearance;
+
 const items = new Map([
   ['junimo', ['Джунимо', 'stardew-junimo']], ['rose', ['Волшебная роза', 'stardew-fairy-rose']],
   ['daffodil', ['Нарцисс', 'stardew-daffodil']], ['stardrop', ['Чудофрукт', 'shelf-stardrop']],
@@ -52,8 +38,9 @@ const bannerUpload = document.querySelector('#banner-upload');
 const bannerStatus = document.querySelector('#banner-status');
 const customBannerOption = bannerSelect.querySelector('[value="custom"]');
 let draftBanner = '';
+let draftPortrait = null;
 let bannerRequest = 0;
-const validChoice = (select, value) => [...select.options].some(option => option.value === value);
+let portraitRequest = 0;
 const spriteSelects = Array.from({length: 3}, (_, index) => {
   const label = document.createElement('label');
   label.className = 'sprite-control';
@@ -68,25 +55,6 @@ const spriteSelects = Array.from({length: 3}, (_, index) => {
   document.querySelector('#sprite-controls').append(label);
   return select;
 });
-{
-  const appearance = ownAppearance;
-  try {
-    const saved = JSON.parse(localStorage.getItem(appearanceKey));
-    const scene = saved?.scene;
-    if (scenes.includes(scene)) appearance.scene = scene;
-    if (tones.includes(saved?.tone)) appearance.tone = saved.tone;
-    if (typeof saved?.message === 'string') appearance.message = saved.message.slice(0, 120);
-    if (typeof saved?.customBanner === 'string' && saved.customBanner.length < 300000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(saved.customBanner)) {
-      appearance.customBanner = saved.customBanner;
-    }
-    if (validChoice(bannerSelect, saved?.banner) && (saved.banner !== 'custom' || appearance.customBanner)) appearance.banner = saved.banner;
-    if (validChoice(skillSelect, saved?.skill)) appearance.skill = saved.skill;
-    if (Array.isArray(saved?.items)) appearance.items = appearance.items.map((_, i) => {
-      const id = saved.items[i] === 'star' ? 'stardrop' : saved.items[i];
-      return items.has(id) ? id : '';
-    });
-  } catch { /* Both lists remain usable without browser storage. */ }
-}
 
 function renderItem(cell, id) {
   cell.replaceChildren();
@@ -94,6 +62,7 @@ function renderItem(cell, id) {
   if (!item) return;
   const [, asset] = item;
   const sprite = new Image(24, 24);
+  sprite.onerror = () => { sprite.onerror = null; sprite.src = 'assets/sprig.png'; };
   sprite.src = `local-reference-assets/${asset}.png`;
   sprite.alt = '';
   cell.append(sprite);
@@ -106,18 +75,22 @@ function renderBanner(element, banner, customBanner) {
   else element.style.removeProperty('--banner-art');
 }
 
-function renderAppearance({scene, tone, message, banner, customBanner, skill, items: shelfItems}, editable) {
+function renderAppearance({scene, tone, banner, custom_banner, items: shelfItems}, editable) {
+  document.body.dataset.theme = albumThemes.get(tone) ?? 'honey';
   document.body.dataset.scene = scene;
   profilePanel.dataset.palette = tone;
-  profileNote.textContent = message;
-  profileNote.hidden = !message;
+  profileNote.textContent = visibleProfile?.note ?? '';
+  profileNote.hidden = !profileNote.textContent;
   const bannerElement = document.querySelector('#profile-banner');
-  renderBanner(bannerElement, banner, customBanner);
+  renderBanner(bannerElement, banner, custom_banner);
   bannerElement.setAttribute('aria-label', bannerSelect.querySelector(`option[value="${banner}"]`).textContent);
   const skillElement = document.querySelector('#profile-skill');
+  const skill = visibleProfile?.favorite_skill;
   skillElement.hidden = !skill;
   if (skill) {
-    skillElement.querySelector('img').src = `local-reference-assets/skill-${skill}.png`;
+    const icon = skillElement.querySelector('img');
+    icon.onerror = () => { icon.onerror = null; icon.src = 'assets/sprig.png'; };
+    icon.src = `local-reference-assets/skill-${skill}.png`;
     skillElement.querySelector('strong').textContent = [...skillSelect.options].find(option => option.value === skill).textContent;
   }
   document.querySelector('#profile-shelf').replaceChildren(...shelfItems.map((id, i) => {
@@ -142,16 +115,23 @@ function updateAppearancePreview() {
 }
 
 function openProfileEditor(slot) {
-  if (activeList !== 'own') return;
+  if (activeList !== 'own' || !visibleProfile || savingProfile) return;
+  profileSaveError.textContent = '';
   bannerRequest += 1;
+  portraitRequest += 1;
+  const ownAppearance = visibleProfile.appearance ?? previewProfiles.own.appearance;
   profileForm.elements.scene.value = ownAppearance.scene;
   profileForm.elements.tone.value = ownAppearance.tone;
-  profileForm.elements.message.value = ownAppearance.message;
-  draftBanner = ownAppearance.customBanner ?? '';
+  profileForm.elements.display_name.value = visibleProfile.display_name;
+  profileForm.elements.message.value = visibleProfile.note ?? '';
+  draftBanner = ownAppearance.custom_banner ?? '';
+  draftPortrait = ownAppearance.portrait ?? null;
+  document.querySelector('#portrait-status').textContent = '';
+  showPortraitDraft();
   customBannerOption.disabled = !draftBanner;
   bannerStatus.textContent = '';
   bannerSelect.value = ownAppearance.banner;
-  skillSelect.value = ownAppearance.skill;
+  skillSelect.value = visibleProfile.favorite_skill ?? '';
   spriteSelects.forEach((select, i) => { select.value = ownAppearance.items[i]; });
   updateAppearancePreview();
   profileEditor.showModal();
@@ -160,26 +140,32 @@ function openProfileEditor(slot) {
 document.querySelector('#edit-profile').addEventListener('click', () => openProfileEditor());
 document.querySelector('#choose-banner').addEventListener('click', () => bannerUpload.click());
 
+async function cropJpeg(file, w, h) {
+  if (file.size > 12_000_000) throw new Error('Image exceeds the input limit');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const scale = Math.max(w / bitmap.width, h / bitmap.height);
+    const width = bitmap.width * scale, height = bitmap.height * scale;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#352a32';
+    context.fillRect(0, 0, w, h);
+    context.drawImage(bitmap, (w - width) / 2, (h - height) / 2, width, height);
+    return canvas.toDataURL('image/jpeg', .88);
+  } finally { bitmap.close(); }
+}
+
 bannerUpload.addEventListener('change', async () => {
   const file = bannerUpload.files[0];
   if (!file) return;
   bannerUpload.value = '';
   const request = ++bannerRequest;
   try {
-    if (file.size > 12_000_000) throw Error('Image exceeds the preview limit');
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = 480;
-    canvas.height = 150;
-    const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
-    const width = bitmap.width * scale, height = bitmap.height * scale;
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#352a32';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-    bitmap.close();
-    if (request !== bannerRequest || !profileEditor.open) return;
-    draftBanner = canvas.toDataURL('image/jpeg', .88);
+    const cropped = await cropJpeg(file, 480, 150);
+    if (request !== bannerRequest || !profileEditor.open || savingProfile) return;
+    draftBanner = cropped;
     customBannerOption.disabled = false;
     bannerSelect.value = 'custom';
     bannerStatus.textContent = '';
@@ -190,22 +176,48 @@ bannerUpload.addEventListener('change', async () => {
 });
 profileForm.addEventListener('input', updateAppearancePreview);
 document.querySelector('#cancel-profile').addEventListener('click', () => profileEditor.close());
-profileForm.addEventListener('submit', event => {
+profileEditor.addEventListener('cancel', event => { if (savingProfile) event.preventDefault(); });
+profileForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (activeList !== 'own') return;
-  Object.assign(ownAppearance, {
+  if (activeList !== 'own' || !visibleProfile || savingProfile) return;
+  const appearance = {
     scene: profileForm.elements.scene.value,
     tone: profileForm.elements.tone.value,
-    message: profileForm.elements.message.value.trim(),
-    banner: bannerSelect.value, skill: skillSelect.value, items: spriteSelects.map(select => select.value),
-    customBanner: draftBanner,
-  });
-  try { localStorage.setItem(appearanceKey, JSON.stringify(ownAppearance)); } catch { /* Keep the session state. */ }
-  profileEditor.close();
-  renderAppearance(ownAppearance, true);
-  document.querySelector('#edit-profile').focus({preventScroll: true});
+    banner: bannerSelect.value, items: spriteSelects.map(select => select.value),
+    custom_banner: bannerSelect.value === 'custom' ? draftBanner : null,
+    portrait: draftPortrait,
+  };
+  const {display_name, message} = profileForm.elements;
+  const submit = profileForm.querySelector('[type=submit]');
+  const cancel = document.querySelector('#cancel-profile');
+  savingProfile = submit.disabled = cancel.disabled = true;
+  profileSaveError.textContent = '';
+  try {
+    const response = await fetch('/profile', {
+      method: 'PUT', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({display_name: display_name.value.trim(), note: message.value.trim() || null, favorite_skill: skillSelect.value || null, appearance}),
+    });
+    if (response.status === 401) {
+      showSignIn('Сессия закончилась. Войди снова, чтобы сохранить профиль.');
+      return;
+    }
+    if (response.status === 422) {
+      profileSaveError.textContent = 'Проверь имя, заметку и оформление.';
+      return;
+    }
+    if (!response.ok) throw new Error(`PUT /profile: ${response.status}`);
+    visibleProfile = await response.json();
+
+    profileEditor.close();
+    render();
+    document.querySelector('#edit-profile').focus({preventScroll: true});
+  } catch {
+    profileSaveError.textContent = 'Сервер не подтвердил сохранение. Попробуй ещё раз.';
+  } finally {
+    savingProfile = submit.disabled = cancel.disabled = false;
+  }
 });
-const photoError = document.querySelector('#photo-error');
+
 const previewPrice = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'});
 const heartShape = 'M1 3h2V1h4v2h2V1h4v2h2v6h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z';
 const heartInset = 'M3 4h2V3h1v2h4V3h1v1h2v4h-2v2H9v2H7v-2H5V8H3z';
@@ -230,13 +242,14 @@ function renderHearts(container, value) {
 }
 
 function renderProfile(list) {
-  const {name, photo} = previewProfiles[list];
-  document.querySelector('#edit-profile').hidden = list !== 'own';
-  document.querySelector('#choose-photo').hidden = list !== 'own';
-  renderAppearance(previewProfiles[list].appearance, list === 'own');
+  const {photo, appearance} = previewProfiles[list];
+  const editable = list === 'own' && visibleProfile !== null;
+  document.querySelector('#edit-profile').hidden = !editable;
+  document.querySelector('#choose-photo').hidden = !editable;
+  renderAppearance(visibleProfile?.appearance ?? appearance, editable);
   document.querySelector('.profile').hidden = false;
-  document.querySelector('#profile-photo').src = photo;
-  document.querySelector('#profile-name').textContent = name;
+  setPortrait(document.querySelector('#profile-photo'), visibleProfile?.appearance?.portrait ?? photo);
+  document.querySelector('#profile-name').textContent = visibleProfile?.display_name ?? 'Партнёр';
 }
 
 function httpUrl(value) {
@@ -247,9 +260,10 @@ function httpUrl(value) {
 
 function renderWishDetails(card, wish, list) {
   const profile = previewProfiles[list];
-  card.querySelector('.wish-avatar').src = profile.photo;
-  card.querySelector('.wish-author').textContent = profile.name;
-  const rating = Number.isFinite(wish.hearts) && wish.hearts >= 0 && wish.hearts <= 5 ? wish.hearts : null;
+  setPortrait(card.querySelector('.wish-avatar'), visibleProfile?.appearance?.portrait ?? profile.photo);
+  card.querySelector('.wish-author').textContent = visibleProfile?.display_name ?? 'Партнёр';
+  const steps = wish.wish_strength;
+  const rating = Number.isInteger(steps) && steps >= 0 && steps <= 10 ? steps / 2 : null;
   renderHearts(card.querySelector('.desire-hearts'), rating);
   if (Number.isSafeInteger(wish.price_kopecks) && wish.price_kopecks >= 0) {
     const price = card.querySelector('.wish-price');
@@ -264,25 +278,39 @@ function renderWishDetails(card, wish, list) {
   }
 }
 
-document.querySelector('#choose-photo').addEventListener('click', () => profileUpload.click());
+function setPortrait(img, source) {
+  img.onerror = () => { img.onerror = null; img.src = 'assets/album-portrait.svg'; };
+  img.src = source;
+}
+function showPortraitDraft() {
+  const image = document.querySelector('#portrait-draft');
+  image.hidden = !draftPortrait;
+  if (draftPortrait) image.src = draftPortrait;
+  else image.removeAttribute('src');
+}
+document.querySelector('#choose-photo').addEventListener('click', () => {
+  openProfileEditor();
+  if (profileEditor.open) profileUpload.click();
+});
+document.querySelector('#pick-portrait').addEventListener('click', () => profileUpload.click());
+document.querySelector('#clear-portrait').addEventListener('click', () => {
+  portraitRequest += 1;
+  draftPortrait = null;
+  showPortraitDraft();
+});
 profileUpload.addEventListener('change', async () => {
   const file = profileUpload.files[0];
-  if (!file || activeList !== 'own') return;
-  const list = activeList;
-  const profile = previewProfiles[list];
-  const photo = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = photo;
+  profileUpload.value = '';
+  if (!file || !profileEditor.open) return;
+  const request = ++portraitRequest;
+  const status = document.querySelector('#portrait-status');
   try {
-    await img.decode();
-    if (profile.photo.startsWith('blob:')) URL.revokeObjectURL(profile.photo);
-    profile.photo = photo;
-    photoError.textContent = '';
-    if (list === activeList) render();
+    const cropped = await cropJpeg(file, 256, 256);
+    if (request !== portraitRequest || !profileEditor.open || savingProfile) return;
+    draftPortrait = cropped;
+    status.textContent = '';
+    showPortraitDraft();
   } catch {
-    URL.revokeObjectURL(photo);
-    photoError.textContent = 'Не удалось открыть выбранное фото.';
-  } finally {
-    profileUpload.value = '';
+    if (request === portraitRequest && profileEditor.open) status.textContent = 'Не удалось открыть фото. Выбери изображение до 12 МБ.';
   }
 });

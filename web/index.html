@@ -23,24 +23,17 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 .card-footer:not(:has(:not([hidden]))){display:none}
 </style>
 <link rel="stylesheet" href="reference-base.css">
-<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="reference.css?v=owner-palette">
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
-<div class="theme-bar">
-  <label for="album-theme" title="Сохраняется в этом браузере">Тема альбома</label>
-  <select id="album-theme">
-    <option value="honey">Медовая</option>
-    <option value="rose">Пыльная роза</option>
-    <option value="mint">Мята</option>
-    <option value="lilac">Сирень</option>
-  </select>
-</div>
 <main class="canvas">
   <header class="mast">
     <span class="brand">Для двоих</span>
     <nav id="lists" class="tabs" aria-label="Списки желаний" hidden>
       <button class="tab" type="button" data-list="own" aria-pressed="true">Мои желания</button>
       <button class="tab" type="button" data-list="partner" aria-pressed="false">Желания партнёра</button>
+      <button id="logout" class="tab" type="button">Выйти</button>
     </nav>
     <span class="window-heart" aria-hidden="true"></span>
   </header>
@@ -67,7 +60,6 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
         <p id="profile-note" class="profile-note" hidden></p>
         <div id="profile-shelf" class="profile-shelf" role="group" aria-label="Полка профиля"></div>
         <div class="intro-aside">
-          <span id="count" class="micro"></span>
           <button id="choose-photo" class="photo-button" type="button">Сменить фото</button>
           <button id="edit-profile" class="photo-button" type="button">Оформить страницу</button>
         </div>
@@ -84,23 +76,27 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
         <button id="add" class="button solid" type="button" disabled hidden>+ Добавить желание</button>
       </div>
     </div>
-    <div id="layouts" class="view-bar" hidden>
+    <div id="entries-heading" class="view-bar" hidden>
       <h2>Записи</h2>
-      <div class="variants" role="group" aria-label="Вид списка">
-        <button type="button" data-variant="grid" aria-pressed="false">Сетка</button>
-        <button type="button" data-variant="album" aria-pressed="true">Альбом</button>
-        <button type="button" data-variant="list" aria-pressed="false">Список</button>
-      </div>
     </div>
     <p id="list-status" class="empty" role="status">Загружаем желания…</p>
     <button id="retry" class="button" type="button" hidden>Повторить загрузку</button>
-    <div id="cards" class="cards" data-layout="album"></div>
+    <div id="cards" class="cards"></div>
   </section>
 </main>
 <dialog id="profile-editor" aria-labelledby="profile-editor-title">
   <form id="profile-form">
     <h2 id="profile-editor-title">Оформление страницы</h2>
-    <p class="micro">Настройки в этом браузере. Партнёр их пока не увидит.</p>
+    <p class="micro">Палитра применяется ко всему твоему альбому. Партнёр увидит его таким же.</p>
+    <label class="profile-field">Имя в альбоме
+      <input name="display_name" required maxlength="40" autocomplete="off">
+    </label>
+    <div class="profile-photo-controls">
+      <button id="pick-portrait" class="photo-button" type="button">Выбрать портрет</button>
+      <button id="clear-portrait" class="photo-button" type="button">Убрать своё фото</button>
+      <img id="portrait-draft" width="48" height="48" alt="Новый портрет" hidden>
+    </div>
+    <p id="portrait-status" class="micro" role="status"></p>
     <figure class="scene-preview" aria-hidden="true"><span class="palette-preview" data-palette="honey">Мой альбом</span></figure>
     <label class="profile-field">Фон страницы
       <select id="season-select" name="scene">
@@ -115,7 +111,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
       </select>
     </label>
     <fieldset class="profile-swatches">
-      <legend>Палитра профиля</legend>
+      <legend>Палитра альбома</legend>
       <label data-palette="honey"><input type="radio" name="tone" value="honey" checked>Мёд</label>
       <label data-palette="fern"><input type="radio" name="tone" value="fern">Папоротник</label>
       <label data-palette="rose"><input type="radio" name="tone" value="rose">Шиповник</label>
@@ -152,6 +148,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
       <button id="cancel-profile" class="button" type="button">Отмена</button>
       <button class="button solid" type="submit">Сохранить</button>
     </div>
+    <p id="profile-save-error" role="alert"></p>
   </form>
 </dialog>
 <template id="card-template">
@@ -165,6 +162,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
         <div class="wish-meta"><img class="wish-avatar" width="24" height="24" alt=""><span class="wish-author"></span></div>
         <div class="wish-extra"><strong class="wish-price" hidden></strong><a class="wish-link" target="_blank" rel="noopener noreferrer" hidden>Открыть ссылку</a></div>
       </footer>
+      <div class="wish-actions" hidden><button type="button" class="photo-button wish-edit">Изменить</button><button type="button" class="photo-button wish-delete">Удалить</button></div>
 
     </div>
   </article>
@@ -177,15 +175,22 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
       <label>Название <input name="name" required maxlength="80" autocomplete="off" autofocus></label>
       <label>Тип желания <select name="category"><option value="gift">Подарок</option><option value="together">Вместе</option></select></label>
       <label class="full">Описание (необязательно) <textarea name="note" rows="2" maxlength="300"></textarea></label>
-
+      <label>Ссылка <input name="url" type="url" placeholder="https://…"></label>
+      <label>Цена, ₽ <input name="price" inputmode="decimal" placeholder="1499,90"></label>
     </div>
+    <fieldset id="desire-fields">
+      <legend>Насколько хочется сейчас</legend>
+      <label class="rating-toggle"><input type="checkbox" name="rated"> Указать сердечки</label>
+      <div id="heart-preview" class="desire-hearts" role="img" hidden></div>
+      <input name="hearts" type="range" min="0" max="10" step="1" value="7" aria-label="Сила желания" disabled>
+    </fieldset>
     <p id="form-error" role="alert"></p>
     <div class="palette"><button id="cancel-edit" class="button" type="button">Отмена</button><button type="submit" class="button solid">Сохранить</button></div>
   </form>
 </dialog>
 
 <p id="status" class="toast" role="status" aria-atomic="true"></p>
-<script src="album-profile.js?v=reference"></script>
-<script src="wishes.js?v=reference"></script>
+<script src="album-profile.js?v=owner-palette"></script>
+<script src="wishes.js?v=owner-palette"></script>
 </body>
 </html>

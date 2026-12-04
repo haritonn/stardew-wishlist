@@ -1,0 +1,49 @@
+/* Short, non-scaling transitions keep the pixel-art frames crisp. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-quick: 150ms;
+    --motion-dialog: 200ms;
+    --motion-ease: cubic-bezier(.2, .7, .25, 1);
+  }
+
+  .button, .tab, .variants button, .photo-button, button.inventory-cell {
+    transition: color var(--motion-quick) ease, background-color var(--motion-quick) ease,
+      text-decoration-color var(--motion-quick) ease, transform var(--motion-quick) var(--motion-ease);
+  }
+
+  .profile-panel, #cards, #list-status { transition: opacity var(--motion-quick) ease; }
+  .album-pending :is(.profile-panel, #cards, #list-status) { opacity: .76; }
+
+  dialog {
+    opacity: 0;
+    translate: 0 7px;
+    transition: opacity var(--motion-dialog) var(--motion-ease), translate var(--motion-dialog) var(--motion-ease);
+  }
+  dialog[open] { opacity: 1; translate: 0 0; }
+  dialog::backdrop { opacity: 0; transition: opacity var(--motion-dialog) ease; }
+  dialog[open]::backdrop { opacity: 1; }
+
+  @supports (transition-behavior: allow-discrete) {
+    /* Keep the native top layer only for the closing transition. */
+    dialog, dialog::backdrop {
+      transition-property: opacity, translate, display, overlay;
+      transition-duration: var(--motion-dialog);
+      transition-behavior: allow-discrete;
+    }
+    dialog:not([open]) { pointer-events: none; }
+  }
+
+  @starting-style {
+    dialog[open] { opacity: 0; translate: 0 7px; }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+
+  .toast:not(:empty) { animation: toast-in 180ms var(--motion-ease) both; }
+  @keyframes toast-in {
+    from { opacity: 0; translate: 0 5px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:not(:disabled):active { transform: none; }
+}
