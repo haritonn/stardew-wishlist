@@ -1,5 +1,5 @@
 [package]
-name = "wishlist_site"
+name = "stardew-wishlist"
 version = "0.1.0"
 edition = "2024"
 
@@ -12,3 +12,4 @@ sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net"] }
 tower-http = { version = "0.6", features = ["fs"] }
 tower-sessions = "0.15"
+url = "2.5.9"

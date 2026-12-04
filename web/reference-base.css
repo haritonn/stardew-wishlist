@@ -1,0 +1,124 @@
+@font-face {
+  font-family:'Copperleaf Dialog';
+  src:url('assets/copperleaf-dialog.ttf') format('truetype');
+  font-display:swap;
+}
+:root {
+  --desktop:#292f24; --desktop-ink:#ffebbf;
+  --paper:#ffdc9b; --ink:#482618; --quiet:#63452c;
+  --line:#a2663c; --soft:#ffe6ad; --blush:#e6ac59;
+  --accent:#536139; --accent-hover:#344420; --rim:#ffe9b7;
+  --surface:#fff0c8; --shadow:#794026; --red:#923a2c;
+  --frame:url('assets/hewn-frame.png');
+  --sans:'Source Sans 3','Segoe UI',Arial,sans-serif;
+  --pixel:'Copperleaf Dialog',Georgia,serif;
+  --label:var(--sans);
+}
+body {
+  padding:0 clamp(12px,4vw,36px) 48px;
+  background-color:var(--desktop);
+  background-image:url('assets/valley-night.svg');
+  background-repeat:no-repeat;
+  background-size:max(100%, 900px) auto;
+  background-position:top center;
+}
+.lab {
+  background:none;color:var(--desktop-ink);border:0;
+  max-width:1100px;margin:auto;padding:.45rem 0 .7rem;column-gap:1rem;
+}
+.lab .micro,.variants button {color:var(--desktop-ink)}
+.lab .variants button:hover,.lab .variants [aria-pressed=true] {color:#fff4d3}
+.lab :focus-visible {outline-color:#ffe293}
+.lab>a {text-decoration-color:#e6ac59}
+/* Fixed corners and stretched rails: the wood frame survives every viewport. */
+.canvas,dialog {
+  border:14px solid var(--shadow);
+  border-image:var(--frame) 10 stretch;
+  border-radius:0;
+  image-rendering:pixelated;
+  background:var(--paper);
+  background-clip:padding-box;
+  box-shadow:4px 6px #191c18;
+}
+.canvas {
+  position:relative;max-width:1100px;padding:0 22px 2rem;
+}
+.mast {
+  margin:0 -22px;padding:.28rem .9rem .24rem;
+  flex-direction:row;align-items:center;gap:.45rem;min-height:53px;
+  background:#efb76e;border-bottom:3px double var(--shadow);
+}
+.brand {font:400 1.5rem/1.2 var(--pixel);letter-spacing:normal;display:inline-flex;align-items:center;gap:.55rem}
+.brand::before,.window-heart {
+  width:24px;height:24px;background:url('assets/heart-garnet.png') center/contain no-repeat;
+  image-rendering:pixelated;
+}
+.brand::before {content:'';flex:none}
+.window-heart {display:block;margin-left:auto;opacity:.92}
+.tabs {margin-left:auto;width:auto;gap:.4rem}
+.tab {padding-inline:.55rem;color:var(--ink)}
+.tab[aria-pressed=true] {color:var(--accent-hover);text-decoration-color:var(--accent-hover)}
+.lab[hidden] + .canvas {margin-top:clamp(1rem,5vh,3rem)}
+#sign-in {max-width:26rem;margin:clamp(1rem,5vw,2.5rem) auto .5rem;padding:clamp(.65rem,3vw,1.3rem);background:var(--surface);border:8px solid var(--shadow);border-image:var(--frame) 10 stretch}
+#login-title {font:400 clamp(1.6rem,5vw,2.4rem)/1.2 var(--pixel)}
+#sign-in .subline {margin:.45rem 0 1.15rem}
+#login-error {margin-top:.65rem;color:var(--red)}
+#login-error:empty {display:none}
+.intro {
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  align-items:center;gap:.5rem 1.25rem;padding:1.55rem 0 1.05rem;
+}
+.intro h1 {font:400 clamp(2rem,4vw,3rem)/1.16 var(--pixel);letter-spacing:normal;margin:.42rem 0 .5rem}
+.intro-aside {grid-column:1/-1;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:.35rem 1rem;flex-wrap:wrap;border-top:1px dashed var(--line);padding:.55rem 0 0;margin-top:.55rem}
+.intro-aside .micro {text-align:left}
+.wish-room {display:block;width:100%;height:auto;max-height:190px;object-fit:cover;border:9px solid var(--shadow);border-image:var(--frame) 10 stretch;background:var(--desktop);image-rendering:pixelated}
+.cards {padding-top:0;border-top:0;gap:1rem}
+.cards .card {
+  min-width:0;background:var(--surface);border:2px solid var(--line);border-radius:0;
+  box-shadow:inset 0 0 0 2px #ffe0a2,2px 3px #bc824c;padding:5px;overflow:hidden;
+}
+.cards .photo {border:2px solid #985935;border-radius:0;background:#efd198;box-shadow:inset 2px 2px #ca965a,inset -2px -2px #fff0bc}
+.cards .photo span {width:clamp(24px,6vw,48px);aspect-ratio:1;background:url('assets/gift-parcel.png') center/contain no-repeat;image-rendering:pixelated}
+.cards .card:has(.wish-kind[data-kind=together]) .photo {background:#d5d4a0}
+.cards .card:has(.wish-kind[data-kind=together]) .photo span {background-image:url('assets/sprig.png')}
+.cards .card-body {padding:.6rem .58rem .05rem}
+.cards .card h3 {font:400 clamp(1.25rem,2.25vw,1.72rem)/1.16 var(--pixel);letter-spacing:normal}
+.note {font-family:var(--sans);font-style:normal;font-size:.94rem}
+
+.cards[data-layout=album] {grid-template-columns:1.32fr 1fr 1fr}
+.cards[data-layout=album] .card:not(:first-child) {margin-top:1.15rem;padding-top:5px}
+.cards[data-layout=album] .card:first-child h3 {font-size:clamp(1.2rem,2.4vw,1.7rem)}
+.cards[data-layout=album] .card:not(:first-child) .price {display:inline-block}
+.cards[data-layout=list] {max-width:none;gap:.65rem}
+.cards[data-layout=list] .card {padding:5px;gap:.35rem}
+.report {padding-top:1rem;margin-top:1.7rem;border-top:3px double var(--line)}
+.report>h2,.report-grid h3,dialog h2 {font:400 1.95rem/1.16 var(--pixel)}
+.report-grid h3 {font-size:1.23rem}
+.button {background:var(--surface);border:2px solid var(--shadow);border-radius:0;box-shadow:inset 0 0 0 2px #ffe2a6,0 2px #8d512e;transition:background-color .12s,transform .12s}
+.button:not(:disabled):active {transform:translateY(2px);box-shadow:inset 0 0 0 2px #ffe2a6}
+.button:disabled {opacity:.68}
+.solid {background:#e5e2a8;border-color:#63714a;box-shadow:inset 0 0 0 2px #f7edb5,0 2px #63714a}
+.solid:hover {background:#f1edb9}
+input:not([type=file]), textarea, select {border:2px solid var(--line);border-radius:0;background:#fff2cf;box-shadow:inset 1px 2px #eed29b}
+.empty {border-color:var(--line)}
+dialog::backdrop {background:#24241cb8}
+.toast {background:var(--accent-hover);border:2px solid #c5b284;border-radius:0}
+@media (prefers-reduced-motion: reduce) { .button {transition:none} }
+@media (max-width:620px) {
+  body {padding-inline:10px}
+  .lab {row-gap:0;padding-bottom:.4rem}
+  .lab .variants {justify-content:space-between}
+  .lab .variants button {padding-inline:.3rem}
+  .canvas {padding-inline:11px}
+  .mast {margin-inline:-11px;padding:.35rem .65rem .15rem;flex-wrap:wrap}
+
+  .brand::before {width:20px;height:20px}
+  .tabs {order:2;width:100%;margin-left:0}
+  .intro {padding:.9rem 0 .8rem;grid-template-columns:minmax(0,1fr);gap:.65rem}
+  .intro h1 {font-size:1.75rem}
+  .intro-aside {margin-top:.1rem}
+  .wish-room {max-height:104px}
+  .cards[data-layout=album] {grid-template-columns:1fr}
+  .cards[data-layout=album] .card:not(:first-child) {margin-top:0}
+  .cards[data-layout=list] .card {grid-template-columns:minmax(80px,28%) minmax(0,1fr)}
+}

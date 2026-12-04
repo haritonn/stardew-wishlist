@@ -1537,6 +1537,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "stardew-wishlist"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "axum",
+ "rpassword",
+ "serde",
+ "sqlx",
+ "tokio",
+ "tower-http",
+ "tower-sessions",
+ "url",
+]
+
+[[package]]
 name = "stringprep"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2049,20 +2064,6 @@ name = "windows_x86_64_msvc"
 version = "0.48.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed94fce61571a4006852b7389a063ab983c02eb1bb37b47f8272ce92d06d9538"
-
-[[package]]
-name = "wishlist_site"
-version = "0.1.0"
-dependencies = [
- "argon2",
- "axum",
- "rpassword",
- "serde",
- "sqlx",
- "tokio",
- "tower-http",
- "tower-sessions",
-]
 
 [[package]]
 name = "wit-bindgen"

@@ -28,6 +28,7 @@ let saving = false;
 
 function showSignIn(message = '') {
   if (editor.open) editor.close();
+  if (profileEditor.open) profileEditor.close();
   wishes = [];
   cards.replaceChildren();
   $('#count').textContent = '';
@@ -39,14 +40,18 @@ function showSignIn(message = '') {
 }
 
 function render() {
+  renderProfile(activeList);
   cards.replaceChildren();
   for (const wish of wishes) {
     const card = $('#card-template').content.cloneNode(true);
-    card.querySelector('.wish-kind').textContent = wish.category === 'together' ? 'Вместе' : 'Подарок';
+    const kind = card.querySelector('.wish-kind');
+    kind.dataset.kind = wish.category;
+    kind.textContent = wish.category === 'together' ? 'Вместе' : 'Подарок';
     card.querySelector('h3').textContent = wish.name;
     const note = card.querySelector('.note');
     note.hidden = !wish.note;
     if (wish.note) note.textContent = `«${wish.note}»`;
+    renderWishDetails(card, wish, activeList);
     cards.append(card);
   }
   $('#count').textContent = `${wishes.length} ${wishWords[plural.select(wishes.length)]}`;

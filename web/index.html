@@ -22,18 +22,19 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 .photo span{font-size:1.75rem;color:var(--accent)}
 .card-footer:not(:has(:not([hidden]))){display:none}
 </style>
-<link rel="stylesheet" href="retro.css">
+<link rel="stylesheet" href="reference-base.css">
+<link rel="stylesheet" href="reference.css">
 </head>
 <body>
-<aside id="layouts" class="lab" aria-label="Вид списка" hidden>
-  <span class="micro">Вид списка</span>
-  <div class="variants" role="group" aria-label="Композиция карточек">
-    <button type="button" data-variant="grid" aria-pressed="false">01 · Сетка</button>
-    <button type="button" data-variant="album" aria-pressed="true">02 · Альбом</button>
-    <button type="button" data-variant="list" aria-pressed="false">03 · Список</button>
-  </div>
-
-</aside>
+<div class="theme-bar">
+  <label for="album-theme" title="Сохраняется в этом браузере">Тема альбома</label>
+  <select id="album-theme">
+    <option value="honey">Медовая</option>
+    <option value="rose">Пыльная роза</option>
+    <option value="mint">Мята</option>
+    <option value="lilac">Сирень</option>
+  </select>
+</div>
 <main class="canvas">
   <header class="mast">
     <span class="brand">Для двоих</span>
@@ -56,15 +57,39 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
     </form>
   </section>
   <section id="album" aria-labelledby="page-title">
-    <div class="intro">
-      <div>
+    <div class="intro profile-panel" data-palette="honey">
+      <figure class="profile" hidden>
+        <div class="profile-frame"><img id="profile-photo" width="144" height="144" alt=""></div>
+        <figcaption id="profile-name"></figcaption>
+      </figure>
+      <div class="profile-intro">
         <h1 id="page-title" tabindex="-1">Мои желания</h1>
-        <p class="subline">Подарки и идеи о том, что можно сделать вдвоём.</p>
+        <p id="profile-note" class="profile-note" hidden></p>
+        <div id="profile-shelf" class="profile-shelf" role="group" aria-label="Полка профиля"></div>
+        <div class="intro-aside">
+          <span id="count" class="micro"></span>
+          <button id="choose-photo" class="photo-button" type="button">Сменить фото</button>
+          <button id="edit-profile" class="photo-button" type="button">Оформить страницу</button>
+        </div>
+        <input id="profile-upload" type="file" accept="image/*" hidden>
+        <p id="photo-error" role="status" class="micro"></p>
       </div>
-      <img class="wish-room" src="assets/wish-room.svg" width="160" height="76" alt="">
-      <div class="intro-aside">
+      <div class="profile-side">
+        <div id="profile-banner" class="farm-banner" role="img"></div>
+        <div id="profile-skill" class="profile-skill" hidden>
+          <img width="32" height="32" alt="">
+          <span class="skill-label">Любимый навык</span>
+          <strong></strong>
+        </div>
         <button id="add" class="button solid" type="button" disabled hidden>+ Добавить желание</button>
-        <span id="count" class="micro"></span>
+      </div>
+    </div>
+    <div id="layouts" class="view-bar" hidden>
+      <h2>Записи</h2>
+      <div class="variants" role="group" aria-label="Вид списка">
+        <button type="button" data-variant="grid" aria-pressed="false">Сетка</button>
+        <button type="button" data-variant="album" aria-pressed="true">Альбом</button>
+        <button type="button" data-variant="list" aria-pressed="false">Список</button>
       </div>
     </div>
     <p id="list-status" class="empty" role="status">Загружаем желания…</p>
@@ -72,13 +97,74 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
     <div id="cards" class="cards" data-layout="album"></div>
   </section>
 </main>
+<dialog id="profile-editor" aria-labelledby="profile-editor-title">
+  <form id="profile-form">
+    <h2 id="profile-editor-title">Оформление страницы</h2>
+    <p class="micro">Настройки в этом браузере. Партнёр их пока не увидит.</p>
+    <figure class="scene-preview" aria-hidden="true"><span class="palette-preview" data-palette="honey">Мой альбом</span></figure>
+    <label class="profile-field">Фон страницы
+      <select id="season-select" name="scene">
+        <optgroup label="Долина по сезонам">
+          <option value="winter">Зима</option><option value="spring">Весна</option>
+          <option value="autumn">Осень</option><option value="summer">Лето</option>
+        </optgroup>
+        <optgroup label="Пейзажи">
+          <option value="mountains">Солнечные холмы</option><option value="coast">Море и облака</option>
+          <option value="starry-sea">Звёзды над морем</option>
+        </optgroup>
+      </select>
+    </label>
+    <fieldset class="profile-swatches">
+      <legend>Палитра профиля</legend>
+      <label data-palette="honey"><input type="radio" name="tone" value="honey" checked>Мёд</label>
+      <label data-palette="fern"><input type="radio" name="tone" value="fern">Папоротник</label>
+      <label data-palette="rose"><input type="radio" name="tone" value="rose">Шиповник</label>
+      <label data-palette="mist"><input type="radio" name="tone" value="mist">Туман</label>
+    </fieldset>
+    <div class="profile-custom-fields">
+      <label class="profile-field">Баннер
+        <select name="banner">
+          <option value="hills">Зелёные холмы</option><option value="waves">Морской ветер</option>
+          <option value="stars">Звёздная ночь</option><option value="snow">Снежная долина</option>
+          <option value="custom" disabled>Своё изображение</option><option value="off">Без баннера</option>
+        </select>
+      </label>
+      <label class="profile-field">Любимый навык
+        <select name="skill">
+          <option value="">Не указан</option><option value="farming">Фермерство</option>
+          <option value="fishing">Рыбалка</option><option value="foraging">Собирательство</option>
+          <option value="mining">Горное дело</option><option value="combat">Бой</option>
+        </select>
+      </label>
+    </div>
+    <div id="banner-preview" class="farm-banner" aria-hidden="true"></div>
+    <button id="choose-banner" class="photo-button" type="button">Загрузить свой баннер</button>
+    <input id="banner-upload" type="file" accept="image/*" hidden>
+    <p id="banner-status" class="micro" role="status"></p>
+    <fieldset class="sprite-fields">
+      <legend>Предметы на полке</legend>
+      <div id="sprite-controls"></div>
+    </fieldset>
+    <label class="profile-field">Заметка на странице
+      <textarea name="message" maxlength="120" rows="2" placeholder="Пара слов о себе или настроение дня"></textarea>
+    </label>
+    <div class="palette">
+      <button id="cancel-profile" class="button" type="button">Отмена</button>
+      <button class="button solid" type="submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
 <template id="card-template">
   <article class="card">
-    <div class="photo" aria-hidden="true"><span>♡</span></div>
     <div class="card-body">
       <p class="wish-kind micro"></p>
       <div class="card-head"><h3></h3></div>
+      <div class="desire-hearts" role="img" hidden></div>
       <blockquote class="note"></blockquote>
+      <footer class="wish-byline">
+        <div class="wish-meta"><img class="wish-avatar" width="24" height="24" alt=""><span class="wish-author"></span></div>
+        <div class="wish-extra"><strong class="wish-price" hidden></strong><a class="wish-link" target="_blank" rel="noopener noreferrer" hidden>Открыть ссылку</a></div>
+      </footer>
 
     </div>
   </article>
@@ -90,7 +176,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
     <div class="form-fields">
       <label>Название <input name="name" required maxlength="80" autocomplete="off" autofocus></label>
       <label>Тип желания <select name="category"><option value="gift">Подарок</option><option value="together">Вместе</option></select></label>
-      <label class="full">Твой комментарий (необязательно) <textarea name="note" rows="2" maxlength="300"></textarea></label>
+      <label class="full">Описание (необязательно) <textarea name="note" rows="2" maxlength="300"></textarea></label>
 
     </div>
     <p id="form-error" role="alert"></p>
@@ -99,6 +185,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 </dialog>
 
 <p id="status" class="toast" role="status" aria-atomic="true"></p>
-<script src="wishes.js"></script>
+<script src="album-profile.js?v=reference"></script>
+<script src="wishes.js?v=reference"></script>
 </body>
 </html>

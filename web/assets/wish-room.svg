@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 76" shape-rendering="crispEdges">
-  <path fill="#3b2a46" d="M0 0h160v76H0z"/>
-  <path fill="#503450" d="M0 0h53v52H0zm118 0h42v52h-42z"/>
-  <path fill="#674056" d="M0 9h52v2H0zm0 13h52v2H0zm0 13h52v2H0zm0 13h52v2H0zm118-39h42v2h-42zm0 13h42v2h-42zm0 13h42v2h-42zm0 13h42v2h-42z"/>
-  <path fill="#b97891" d="M48 4h73v48H48z"/>
-  <path fill="#774964" d="M51 7h67v42H51z"/>
-  <path fill="#292538" d="M55 10h27v34H55zm31 0h28v34H86z"/>
-  <path fill="#44405c" d="M55 35h27v9H55zm31 1h28v8H86z"/>
+  <path fill="#70452d" d="M0 0h160v76H0z"/>
+  <path fill="#865635" d="M0 0h53v52H0zm118 0h42v52h-42z"/>
+  <path fill="#a16a3c" d="M0 9h52v2H0zm0 13h52v2H0zm0 13h52v2H0zm0 13h52v2H0zm118-39h42v2h-42zm0 13h42v2h-42zm0 13h42v2h-42zm0 13h42v2h-42z"/>
+  <path fill="#d69652" d="M48 4h73v48H48z"/>
+  <path fill="#986239" d="M51 7h67v42H51z"/>
+  <path fill="#303d3b" d="M55 10h27v34H55zm31 0h28v34H86z"/>
+  <path fill="#48553f" d="M55 35h27v9H55zm31 1h28v8H86z"/>
   <path fill="#ffd9a8" d="M97 14h4v4h-3v6h3v3h6v-2h3v-4h2v5h-2v4h-3v2h-8v-2h-4v-3h-2v-8h2v-3h2zM65 16h2v3h3v2h-3v3h-2v-3h-3v-2h3zm10 12h2v2h-2zm-15 6h2v2h-2zm47-23h2v2h-2zm-17 23h2v2h-2zm20 4h2v2h-2z"/>
-  <path fill="#cb91a4" d="M44 47h81v4H44z"/>
-  <path fill="#85516a" d="M0 52h160v24H0z"/>
-  <path fill="#a96b7f" d="M0 53h160v3H0zm0 13h160v1H0zm0 7h160v1H0z"/>
+  <path fill="#e8b26b" d="M44 47h81v4H44z"/>
+  <path fill="#a26d40" d="M0 52h160v24H0z"/>
+  <path fill="#b77e4c" d="M0 53h160v3H0zm0 13h160v1H0zm0 7h160v1H0z"/>
   <path fill="#59384c" d="M12 69h72v4H12zm96 1h40v3h-40z"/>
   <!-- Two envelopes and a tiny lamp; the scene is original decorative art. -->
   <path fill="#422d44" d="M20 43h38v20H20zM29 50h42v20H29z"/>

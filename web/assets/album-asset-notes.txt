@@ -1,0 +1,12 @@
+Album skin asset provenance
+
+Alegreya Sans (Regular, Medium, Bold): AlegreyaSans-OFL.txt.
+Copperleaf Dialog: project-made grid derivative of Kurale; see
+copperleaf-dialog-OFL.txt. It is not the Stardew Valley dialogue font.
+hewn-frame.png, heart-garnet.png, gift-parcel.png, sprig.png and
+valley-night.svg are original project artwork. hewn-frame-pastel.png is
+an alternate palette of hewn-frame.png. album-portrait.svg is a generic
+profile placeholder, not a game character.
+
+The offline design reference is separate. This web UI does not use any
+sprites, portraits, landscape files or fonts extracted from Stardew Valley.

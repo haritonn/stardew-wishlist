@@ -1,3 +1,4 @@
 /target
 /wishlist.sqlite3
 /wishlist.sqlite3-*
+.worktrees/

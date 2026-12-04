@@ -1,0 +1,11 @@
+Stardew-inspired album skin
+
+The game’s interface is a visual reference only. No extracted game art or
+font data is shipped. hewn-frame.png, heart-garnet.png, gift-parcel.png,
+sprig.png, and valley-night.svg are original substitutes. wish-room.svg is
+existing project artwork recolored for this theme.
+
+Copperleaf Dialog is a separate grid-rasterized derivative of Kurale by
+Eduardo Tunni and the Kurale Project Authors. See copperleaf-dialog-OFL.txt.
+The 16-pixel source grid preserves proportional Cyrillic serif shapes; use
+it for display headings, not for compact controls or paragraph text.

@@ -1,0 +1,168 @@
+@font-face {
+  font-family: 'Copperleaf Dialog';
+  src: url('assets/copperleaf-dialog.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('assets/AlegreyaSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('assets/AlegreyaSans-Medium.ttf') format('truetype');
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('assets/AlegreyaSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --sans: 'Alegreya Sans', 'Segoe UI', sans-serif;
+  --label: var(--sans);
+  --pixel: 'Copperleaf Dialog', Georgia, serif;
+}
+body {
+  --ink: #452b20; --quiet: #654932; --line: #aa7d4d;
+  --shadow: #794026; --accent: #536139; --accent-hover: #37492b;
+  --paper: #f5dfb1; --surface: #fff1d2; --mast: #eab976;
+  --rim: #fae3b2; --rule: #dec093; --panel: #fbe8bf;
+  --action: #e5e2a8; --soft: #f4edbf; --field: #fff7e2;
+  --frame: url('assets/hewn-frame.png');
+  background: #27392e url('assets/valley-night.svg') center top / cover fixed;
+  padding: clamp(12px, 3vw, 32px) clamp(10px, 4vw, 36px) 48px;
+  font: 1.0625rem/1.4 var(--sans);
+  color: var(--ink);
+}
+body:where([data-theme]:not([data-theme='honey'])) {
+  --frame: url('assets/hewn-frame-pastel.png');
+  --shadow: #674656;
+}
+body[data-theme='rose'] {
+  --ink: #382631; --quiet: #5d434f; --line: #aa7b8e;
+  --accent: #784557; --accent-hover: #643446;
+  --paper: #f3e1e9; --surface: #fff3f7; --mast: #e2b9cb;
+  --rim: #f9e3ed; --rule: #d7b2c2; --panel: #f6e1ea;
+  --action: #eac1d1; --soft: #f6dce7; --field: #fff8fb;
+}
+body[data-theme='mint'] {
+  --ink: #243933; --quiet: #435b51; --line: #739c8b;
+  --accent: #386555; --accent-hover: #2f594a;
+  --paper: #e1eee7; --surface: #f4fcf8; --mast: #b7d9c9;
+  --rim: #e5f4ec; --rule: #b2d1c3; --panel: #e6f1ea;
+  --action: #bbddcc; --soft: #dbefe4; --field: #f7fffb;
+}
+body[data-theme='lilac'] {
+  --ink: #352b45; --quiet: #524761; --line: #9784ad;
+  --accent: #654f80; --accent-hover: #58416f;
+  --paper: #eae2f2; --surface: #f9f4fd; --mast: #d3c2e6;
+  --rim: #f1e8fa; --rule: #cbbadd; --panel: #eee6f5;
+  --action: #d9c7eb; --soft: #eadff7; --field: #fdfaff;
+}
+.theme-bar {
+  max-width: 930px; margin: 0 auto .5rem; display: flex;
+  align-items: center; justify-content: flex-end; gap: .55rem;
+  font-size: .9rem;
+}
+.theme-bar label { background: #352a32; color: #fff3ef; padding: .2rem .55rem; }
+.theme-bar select { width: auto; max-width: 55%; }
+.canvas, dialog {
+  border: 10px solid var(--shadow); border-image: var(--frame) 10 stretch;
+  border-radius: 0; background: var(--paper); background-clip: padding-box;
+  box-shadow: 4px 6px #191c18; image-rendering: pixelated;
+}
+.canvas { max-width: 930px; padding: 0 22px 1.5rem; }
+.mast {
+  margin: 0 -22px; padding: .3rem .9rem; min-height: 53px;
+  flex-direction: row; align-items: center; gap: .45rem;
+  background: var(--mast); border-bottom: 3px double var(--shadow);
+}
+.brand { font: 1.55rem/1.2 var(--pixel); display: inline-flex; align-items: center; gap: .5rem; }
+.brand::before { content: ''; width: 24px; height: 24px; background: url('assets/heart-garnet.png') center / contain no-repeat; }
+.tabs { margin-left: auto; width: auto; }
+.tabs .tab { font-weight: 600; }
+#sign-in { max-width: 26rem; margin: 1.5rem auto 0; }
+#login-title, dialog h2 { font: 1.9rem/1.2 var(--pixel); }
+#sign-in .subline { margin-block: .4rem .8rem; }
+#login-error { color: var(--red); }
+#login-error:empty { display: none; }
+.profile-panel {
+  display: grid; grid-template-columns: clamp(82px, 19%, 144px) minmax(0, 1fr) clamp(145px, 26%, 205px);
+  align-items: center; gap: clamp(.65rem, 3vw, 1.5rem);
+  margin: 1rem 0 0; padding: clamp(.65rem, 2vw, 1.1rem);
+  border: 1px solid var(--line); background: var(--panel); box-shadow: inset 0 0 0 2px var(--rim);
+}
+.profile-portrait, .profile-banner { border: 6px solid var(--shadow); border-image: var(--frame) 10 stretch; background-color: var(--mast); }
+.profile-portrait { aspect-ratio: 1; display: grid; place-items: center; }
+.profile-portrait img { display: block; width: 76%; height: auto; }
+.profile-copy { min-width: 0; }
+.profile-copy h1 { font: clamp(1.55rem, 4vw, 2.45rem)/1.16 var(--pixel); letter-spacing: normal; margin: 0; overflow-wrap: anywhere; }
+.profile-copy .subline { margin-block: .4rem .2rem; }
+.profile-side { display: grid; gap: .6rem; align-self: stretch; grid-template-rows: auto 1fr; }
+.profile-banner { aspect-ratio: 3.2; background: var(--mast) url('assets/valley-night.svg') center 55% / cover; }
+.profile-side .button { align-self: end; }
+.view-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 0 .45rem; margin: .65rem 0 .45rem; border-bottom: 1px solid var(--rule);
+}
+.view-bar h2 { font: 600 1rem/1.35 var(--sans); }
+.view-bar .variants { order: 0; flex: 0 1 auto; }
+.view-bar .variants button { color: var(--quiet); }
+.view-bar .variants [aria-pressed='true'] { color: var(--accent-hover); font-weight: 700; }
+.cards { gap: .65rem; padding-top: 0; border-top: 0; align-items: start; }
+.cards[data-layout='album'] { grid-template-columns: 1.2fr 1fr 1fr; }
+@media (min-width: 681px) {
+  .cards[data-layout='album']:has(> .card:nth-child(2):last-child) { grid-template-columns: 1.2fr 1fr; }
+  .cards[data-layout='album']:has(> .card:only-child) { grid-template-columns: minmax(0, 1fr); }
+}
+.cards .card, .cards[data-layout='album'] .card:not(:first-child), .cards[data-layout='list'] .card {
+  display: block; min-width: 0; margin: 0; padding: 0; border: 1px solid var(--line);
+  border-radius: 0; background: var(--surface); box-shadow: inset 0 0 0 2px var(--rim);
+}
+.cards .card-body { padding: .8rem .85rem 0; }
+.cards .wish-kind { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .3rem; color: var(--accent-hover); }
+.wish-kind::before { content: ''; width: 16px; height: 16px; background: url('assets/gift-parcel.png') center / contain no-repeat; }
+.wish-kind[data-kind='together']::before { background-image: url('assets/sprig.png'); }
+.cards .card h3 { font: clamp(1.375rem, 2.35vw, 1.625rem)/1.24 var(--pixel); letter-spacing: normal; overflow-wrap: anywhere; }
+.cards .card .note { font: 1.0625rem/1.4 var(--sans); color: var(--quiet); overflow-wrap: anywhere; }
+.wish-byline {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: .25rem .6rem; margin-top: .65rem; padding: .45rem 0;
+  border-top: 1px solid var(--rule); font: .9rem/1.25 var(--sans); color: var(--quiet);
+}
+.wish-meta, .wish-extra { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.wish-meta img { flex: none; border: 1px solid var(--line); background: var(--panel); }
+.wish-extra { flex-wrap: wrap; }
+.wish-extra:not(:has(:not([hidden]))) { display: none; }
+.wish-price { color: var(--ink); }
+.wish-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-hover); }
+.button, input:not([type='file']), textarea, select {
+  border: 2px solid var(--line); border-radius: 0; background: var(--field);
+  box-shadow: inset 0 0 0 2px var(--rim); color: var(--ink);
+}
+.button { background: var(--surface); box-shadow: inset 0 0 0 2px var(--rim), 0 2px var(--shadow); }
+.button.solid { background: var(--action); }
+.button:hover { background: var(--soft); }
+.empty { border-color: var(--line); }
+dialog::backdrop { background: #24241cb8; }
+@media (max-width: 680px) {
+  .canvas { padding-inline: 11px; }
+  .mast { margin-inline: -11px; flex-wrap: wrap; }
+  .tabs { margin-left: 0; width: 100%; }
+  .profile-panel { grid-template-columns: clamp(65px, 22%, 100px) minmax(0, 1fr); }
+  .profile-side { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; }
+  .profile-banner { width: 100%; max-width: 205px; }
+  .profile-side .button { align-self: center; padding-inline: .5rem; }
+  .view-bar .variants button { padding-inline: .32rem; }
+  .cards[data-layout='album'] { grid-template-columns: 1fr; }
+}
+@media (max-width: 365px) {
+  .cards[data-layout='grid'] { grid-template-columns: 1fr; }
+  .profile-banner { display: none; }
+  .profile-side { grid-template-columns: 1fr; }
+  .profile-side:has(> .button[hidden]) { display: none; }
+}
