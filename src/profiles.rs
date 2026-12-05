@@ -174,20 +174,32 @@ pub(super) async fn partner_profile(
     session: Session,
 ) -> Result<Json<ProfileResponse>, HttpError> {
     let user_id = require_user_id(&session).await?;
-    let mut rows = sqlx::query_as::<_, ProfileResponse>(
+    let partner_id = resolve_partner_id(&state.pool, user_id)
+        .await?
+        .ok_or((StatusCode::NOT_FOUND, "partner not found"))?;
+    let row = sqlx::query_as::<_, ProfileResponse>(
         "SELECT COALESCE(p.display_name, 'Фермер') AS display_name, p.note, p.favorite_skill, p.appearance
-         FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id <> ? LIMIT 2",
+         FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id = ?",
     )
-    .bind(user_id)
-    .fetch_all(&state.pool)
+    .bind(partner_id)
+    .fetch_optional(&state.pool)
     .await
-    .map_err(database_error)?;
-    // This album supports one partner; do not silently select one of several accounts.
-    if rows.len() > 1 {
+    .map_err(database_error)?
+    .ok_or((StatusCode::NOT_FOUND, "partner not found"))?;
+    Ok(Json(row))
+}
+
+pub(super) async fn resolve_partner_id(
+    pool: &sqlx::SqlitePool,
+    user_id: i64,
+) -> Result<Option<i64>, HttpError> {
+    let partners = sqlx::query_scalar::<_, i64>("SELECT id FROM users WHERE id <> ? LIMIT 2")
+        .bind(user_id)
+        .fetch_all(pool)
+        .await
+        .map_err(database_error)?;
+    if partners.len() > 1 {
         return Err((StatusCode::CONFLICT, "partner is ambiguous"));
     }
-    let row = rows
-        .pop()
-        .ok_or((StatusCode::NOT_FOUND, "partner not found"))?;
-    Ok(Json(row))
+    Ok(partners.into_iter().next())
 }

@@ -140,6 +140,7 @@ async function loadWishes({afterLogin = false} = {}) {
   const {signal} = listRequest;
   const endpoint = listEndpoints[activeList];
   const isOwn = activeList === 'own';
+  let partnerAmbiguous = false;
   // Keep the last complete page in place until the next profile and list arrive together.
   setLoading(true);
   for (const button of listButtons) {
@@ -161,6 +162,7 @@ async function loadWishes({afterLogin = false} = {}) {
       showSignIn(afterLogin ? 'Не удалось сохранить сессию. Проверь, что браузер принимает cookie.' : '');
       return;
     }
+    partnerAmbiguous = !isOwn && (response.status === 409 || profileResponse.status === 409);
     if (!response.ok) throw new Error(`GET ${endpoint}: ${response.status}`);
     const missingPartner = !isOwn && profileResponse.status === 404;
     if (!profileResponse.ok && !missingPartner) throw new Error(`Profile request: ${profileResponse.status}`);
@@ -188,7 +190,9 @@ async function loadWishes({afterLogin = false} = {}) {
     cards.replaceChildren();
     profilePanelElement.hidden = true;
     listStatus.hidden = false;
-    listStatus.textContent = 'Не удалось загрузить альбом.';
+    listStatus.textContent = partnerAmbiguous
+      ? 'В этой базе больше двух аккаунтов. Попроси администратора оставить одну пару. Свой альбом по-прежнему доступен.'
+      : 'Не удалось загрузить альбом.';
     retry.hidden = false;
   } finally {
     if (!signal.aborted) setLoading(false);

@@ -2,6 +2,7 @@ use crate::{
     app::{AppState, HttpError, database_error},
     auth::require_user_id,
     cards::{CardError, Category, WishCard},
+    profiles::resolve_partner_id,
 };
 use axum::{
     Json,
@@ -108,16 +109,14 @@ pub(super) async fn partner_wishes(
     session: Session,
 ) -> Result<Json<Vec<WishResponse>>, HttpError> {
     let user_id = require_user_id(&session).await?;
+    let Some(partner_id) = resolve_partner_id(&state.pool, user_id).await? else {
+        return Ok(Json(Vec::new()));
+    };
     let rows = sqlx::query_as::<_, WishResponse>(
-        "SELECT wishes.id, wishes.name, wishes.category, wishes.note, wishes.url, wishes.price_kopecks, wishes.wish_strength
-        FROM wishes
-        JOIN users ON wishes.owner_id = users.id
-        WHERE users.id != (?)
-        AND users.password_hash IS NOT NULL
-        ORDER BY wishes.id
-        ",
+        "SELECT id, name, category, note, url, price_kopecks, wish_strength
+         FROM wishes WHERE owner_id = ? ORDER BY id",
     )
-    .bind(user_id)
+    .bind(partner_id)
     .fetch_all(&state.pool)
     .await
     .map_err(database_error)?;
