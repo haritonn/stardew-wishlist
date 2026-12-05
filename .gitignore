@@ -2,3 +2,5 @@
 /wishlist.sqlite3
 /wishlist.sqlite3-*
 .worktrees/
+cmd.md
+wishlist.sqlite3.old
