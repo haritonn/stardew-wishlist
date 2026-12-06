@@ -146,7 +146,11 @@ body[data-theme="lilac"] {
 .view-bar h2 { font: 600 .9375rem/1.35 var(--sans); padding-block: .4rem; }
 
 /* Keep every card in normal flow. The author is metadata, not a floating badge. */
-#cards { gap: .65rem; align-items: start; grid-template-columns: minmax(0, 1fr); }
+#cards {
+  --wish-columns: 1;
+  gap: .65rem; align-items: start;
+  grid-template-columns: repeat(var(--wish-columns), minmax(0, 1fr));
+}
 .cards .card {
   display: block; min-width: 0; margin: 0; padding: 0;
   border: 1px solid #af814d; border-radius: 0; background: var(--surface);
@@ -212,9 +216,17 @@ body[data-theme="lilac"] {
 .profile-swatches label:has(input:checked) { box-shadow: inset 0 0 0 1px var(--profile-ink); }
 .profile-swatches input[type=radio] { width: auto; min-height: 0; margin: 0; accent-color: var(--profile-ink); }
 
-/* A wide touch tablet still reads as a list, even in landscape. */
-@media (min-width: 901px) and (pointer: fine), (min-width: 901px) and (pointer: none) {
-  #cards { grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
+@media (min-width: 680px) {
+  #cards { --wish-columns: 2; }
+  /* Each lane starts on the same grid row; offsets stack cards in that lane. */
+  #cards[data-packed] > .card {
+    grid-row: 1;
+    grid-column: min(var(--wish-column), var(--wish-columns));
+    margin-block-start: var(--wish-offset);
+  }
+}
+@media (min-width: 920px) {
+  #cards { --wish-columns: 3; }
 }
 @media (max-width: 620px) {
   .intro { grid-template-columns: clamp(76px, 24vw, 120px) minmax(0, 1fr); }

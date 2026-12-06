@@ -9,6 +9,8 @@ const album = $('#album');
 const lists = $('#lists');
 const listButtons = lists.querySelectorAll('[data-list]');
 const entriesHeading = $('#entries-heading');
+const wishFilters = $('#wish-filters');
+const filterButtons = wishFilters.querySelectorAll('[data-category-filter]');
 const cards = $('#cards');
 const profilePanelElement = $('.profile-panel');
 const listStatus = $('#list-status');
@@ -21,13 +23,27 @@ const cancel = $('#cancel-edit');
 const formError = $('#form-error');
 
 const listEndpoints = {own: '/wishes', partner: '/partner/wishes'};
+const emptyMessages = {
+  own: {
+    all: 'Пока нет желаний. Добавь первое!',
+    gift: 'В твоём списке пока нет подарков.',
+    together: 'В твоём списке пока нет записей «Вместе».',
+  },
+  partner: {
+    all: 'В списке партнёра пока нет желаний.',
+    gift: 'В списке партнёра пока нет подарков.',
+    together: 'В списке партнёра пока нет записей «Вместе».',
+  },
+};
 let activeList = 'own';
+const categoryByList = {own: 'all', partner: 'all'};
 let listRequest;
 let wishes = [];
 let saving = false;
 let editingId = null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const cardMotion = new WeakMap();
+const cardResize = new ResizeObserver(layoutCards);
 let showingAlbum = false;
 
 reduceMotion.addEventListener('change', () => {
@@ -50,6 +66,32 @@ function reveal(element) {
       duration: 210, easing: 'cubic-bezier(.2,.7,.25,1)',
     });
   }
+}
+
+function clearCards() {
+  cardResize.disconnect();
+  cards.removeAttribute('data-packed');
+  cards.replaceChildren();
+}
+
+function layoutCards() {
+  const styles = getComputedStyle(cards);
+  const columns = Number(styles.getPropertyValue('--wish-columns'));
+  if (!(columns > 1) || !cards.firstElementChild) return;
+
+  const gap = parseFloat(styles.rowGap);
+  const offsets = Array(columns).fill(0);
+  const elements = [...cards.children];
+  const heights = elements.map(card => card.getBoundingClientRect().height);
+  // Place cards in source order so the visual scan and keyboard order agree.
+  for (const [index, card] of elements.entries()) {
+    const top = Math.min(...offsets);
+    const lane = offsets.indexOf(top);
+    card.style.setProperty('--wish-column', lane + 1);
+    card.style.setProperty('--wish-offset', `${top}px`);
+    offsets[lane] += heights[index] + gap;
+  }
+  cards.setAttribute('data-packed', '');
 }
 
 function cardPositions() {
@@ -96,10 +138,11 @@ function showSignIn(message = '') {
   if (editor.open) editor.close();
   if (profileEditor.open) profileEditor.close();
   wishes = [];
-  cards.replaceChildren();
+  categoryByList.own = categoryByList.partner = 'all';
+  clearCards();
 
   $('#status').textContent = '';
-  lists.hidden = entriesHeading.hidden = album.hidden = true;
+  lists.hidden = entriesHeading.hidden = wishFilters.hidden = album.hidden = true;
   loginError.textContent = message;
   signIn.hidden = false;
   loginForm.elements.login.focus();
@@ -107,8 +150,17 @@ function showSignIn(message = '') {
 
 function render() {
   renderProfile(activeList);
-  cards.replaceChildren();
-  for (const wish of wishes) {
+  renderWishes();
+}
+
+function renderWishes() {
+  const category = categoryByList[activeList];
+  const shownWishes = category === 'all' ? wishes : wishes.filter(wish => wish.category === category);
+  for (const button of filterButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.categoryFilter === category));
+  }
+  clearCards();
+  for (const wish of shownWishes) {
     const card = $('#card-template').content.cloneNode(true);
     card.querySelector('.card').dataset.wishId = wish.id;
     const kind = card.querySelector('.wish-kind');
@@ -127,10 +179,10 @@ function render() {
     cards.append(card);
   }
 
-  listStatus.textContent = activeList === 'own'
-    ? 'Пока нет желаний. Добавь первое!'
-    : 'В списке партнёра пока нет желаний.';
-  listStatus.hidden = wishes.length > 0;
+  listStatus.textContent = emptyMessages[activeList][category];
+  listStatus.hidden = shownWishes.length > 0;
+  layoutCards();
+  for (const card of cards.children) cardResize.observe(card, {box: 'border-box'});
 }
 
 async function loadWishes({afterLogin = false} = {}) {
@@ -143,6 +195,7 @@ async function loadWishes({afterLogin = false} = {}) {
   let partnerAmbiguous = false;
   // Keep the last complete page in place until the next profile and list arrive together.
   setLoading(true);
+  wishFilters.hidden = true;
   for (const button of listButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.list === activeList));
   }
@@ -176,7 +229,7 @@ async function loadWishes({afterLogin = false} = {}) {
     profilePanelElement.hidden = false;
     signIn.hidden = true;
     album.hidden = false;
-    lists.hidden = entriesHeading.hidden = false;
+    lists.hidden = entriesHeading.hidden = wishFilters.hidden = false;
     add.hidden = add.disabled = !isOwn;
     showingAlbum = true;
     reveal(profilePanelElement);
@@ -187,7 +240,7 @@ async function loadWishes({afterLogin = false} = {}) {
     showingAlbum = false;
     visibleProfile = null;
     wishes = [];
-    cards.replaceChildren();
+    clearCards();
     profilePanelElement.hidden = true;
     listStatus.hidden = false;
     listStatus.textContent = partnerAmbiguous
@@ -239,6 +292,17 @@ for (const button of listButtons) {
     if (button.dataset.list === activeList) return;
     activeList = button.dataset.list;
     loadWishes();
+  });
+}
+
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    const category = button.dataset.categoryFilter;
+    if (wishFilters.hidden || category === categoryByList[activeList]) return;
+    const previous = cardPositions();
+    categoryByList[activeList] = category;
+    renderWishes();
+    animateCards(previous, true);
   });
 }
 

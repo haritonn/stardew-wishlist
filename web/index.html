@@ -21,9 +21,11 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 .wish-kind{align-self:start;margin-bottom:.3rem;color:var(--accent);font-weight:600}
 .photo span{font-size:1.75rem;color:var(--accent)}
 .card-footer:not(:has(:not([hidden]))){display:none}
+#entries-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:1rem}
+.wish-filters{display:flex;flex-wrap:wrap;gap:.3rem}
 </style>
 <link rel="stylesheet" href="reference-base.css">
-<link rel="stylesheet" href="reference.css?v=owner-palette">
+<link rel="stylesheet" href="reference.css?v=packed-cards">
 <link rel="stylesheet" href="motion.css">
 </head>
 <body>
@@ -78,6 +80,11 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
     </div>
     <div id="entries-heading" class="view-bar" hidden>
       <h2>Записи</h2>
+      <div id="wish-filters" class="wish-filters" role="group" aria-label="Тип желаний" hidden>
+        <button class="tab" type="button" data-category-filter="all" aria-pressed="true" aria-controls="cards">Все</button>
+        <button class="tab" type="button" data-category-filter="gift" aria-pressed="false" aria-controls="cards">Подарки</button>
+        <button class="tab" type="button" data-category-filter="together" aria-pressed="false" aria-controls="cards">Вместе</button>
+      </div>
     </div>
     <p id="list-status" class="empty" role="status">Загружаем желания…</p>
     <button id="retry" class="button" type="button" hidden>Повторить загрузку</button>
@@ -191,6 +198,6 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 
 <p id="status" class="toast" role="status" aria-atomic="true"></p>
 <script src="album-profile.js?v=owner-palette"></script>
-<script src="wishes.js?v=owner-palette"></script>
+<script src="wishes.js?v=packed-cards"></script>
 </body>
 </html>
