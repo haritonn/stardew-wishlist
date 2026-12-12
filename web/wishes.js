@@ -222,6 +222,9 @@ async function loadWishes({afterLogin = false} = {}) {
     const [items, profile] = await Promise.all([response.json(), missingPartner ? null : profileResponse.json()]);
     if (signal.aborted) return;
     if (!Array.isArray(items)) throw new Error('Expected a list of wishes');
+    const upperPrice = form.elements.price_max;
+    upperPrice.disabled = !isOwn || response.headers.get('x-wish-price-range') !== '1';
+    upperPrice.closest('label').hidden = upperPrice.disabled;
     visibleProfile = profile;
     $('#page-title').textContent = isOwn ? 'Мои желания' : 'Желания партнёра';
     wishes = items.reverse(); // The API returns oldest first; show newest first.
@@ -331,7 +334,9 @@ function openWish(wish) {
     fields.category.value = wish.category;
     fields.note.value = wish.note ?? '';
     fields.url.value = wish.url ?? '';
-    if (wish.price_kopecks != null) fields.price.value = (wish.price_kopecks / 100).toFixed(2).replace('.', ',');
+    for (const [field, amount] of [[fields.price, wish.price_kopecks], [fields.price_max, wish.price_max_kopecks]]) {
+      if (amount != null) field.value = (amount / 100).toFixed(2).replace('.', ',');
+    }
     fields.rated.checked = wish.wish_strength != null;
     if (fields.rated.checked) fields.hearts.value = wish.wish_strength;
   }
@@ -347,6 +352,15 @@ cancel.addEventListener('click', () => editor.close());
 editor.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
 retry.addEventListener('click', () => loadWishes());
 
+function parsePrice(value) {
+  const raw = value.trim();
+  if (!raw) return null;
+  const parts = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(raw);
+  if (!parts) return NaN;
+  const amount = Number(parts[1]) * 100 + Number((parts[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(amount) ? amount : NaN;
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (saving) return;
@@ -359,11 +373,18 @@ form.addEventListener('submit', async event => {
   }
   const rawUrl = data.get('url').trim();
   const url = rawUrl ? httpUrl(rawUrl) : null;
-  const rawPrice = data.get('price').trim();
-  const parts = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(rawPrice);
-  const price = parts ? Number(parts[1]) * 100 + Number((parts[2] ?? '').padEnd(2, '0')) : null;
-  if ((rawUrl && !url) || (rawPrice && (price === null || !Number.isSafeInteger(price)))) {
-    formError.textContent = 'Укажи ссылку с HTTP(S) и цену в рублях, например 1499,90.';
+  if (rawUrl && !url) {
+    formError.textContent = 'Укажи ссылку, которая начинается с http:// или https://.';
+    return;
+  }
+  const price = parsePrice(data.get('price'));
+  const priceMax = parsePrice(data.get('price_max') ?? '');
+  if (Number.isNaN(price) || Number.isNaN(priceMax)) {
+    formError.textContent = 'Укажи цену в рублях, например 1499,90.';
+    return;
+  }
+  if (priceMax !== null && (price === null || priceMax < price)) {
+    formError.textContent = 'Укажи обе границы: цена «до» не может быть меньше цены «от».';
     return;
   }
 
@@ -376,7 +397,7 @@ form.addEventListener('submit', async event => {
     const response = await fetch(id === null ? '/wishes' : `/wishes/${id}`, {
       method: id === null ? 'POST' : 'PUT',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name, category: data.get('category'), note: data.get('note').trim() || null, url, price_kopecks: price, wish_strength: data.has('rated') ? Number(data.get('hearts')) : null}),
+      body: JSON.stringify({name, category: data.get('category'), note: data.get('note').trim() || null, url, price_kopecks: price, price_max_kopecks: priceMax, wish_strength: data.has('rated') ? Number(data.get('hearts')) : null}),
     });
     if (response.status === 401) {
       showSignIn('Сессия закончилась. Войди снова, чтобы добавить желание.');
@@ -384,7 +405,7 @@ form.addEventListener('submit', async event => {
     }
     if (response.status !== (id === null ? 201 : 200)) {
       formError.textContent = response.status === 422
-        ? 'Сервер отклонил данные. Проверь название и категорию.'
+        ? 'Сервер отклонил данные. Проверь поля желания.'
         : 'Не удалось сохранить желание. Попробуй ещё раз.';
       return;
     }

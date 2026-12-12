@@ -5,6 +5,7 @@ pub(crate) enum CardError {
     EmptyName,
     InvalidUrl,
     NegativePrice,
+    InvalidPriceRange,
     InvalidWishStrength,
 }
 
@@ -30,6 +31,7 @@ pub(crate) struct WishCard {
     note: Option<String>,
     url: Option<Url>,
     price_kopecks: Option<i64>,
+    price_max_kopecks: Option<i64>,
     // The value counts half-hearts.
     wish_strength: Option<i64>,
 }
@@ -41,6 +43,7 @@ impl WishCard {
         note: Option<String>,
         url: Option<&str>,
         price_kopecks: Option<i64>,
+        price_max_kopecks: Option<i64>,
         wish_strength: Option<i64>,
     ) -> Result<Self, CardError> {
         let name = name.trim();
@@ -48,8 +51,15 @@ impl WishCard {
             return Err(CardError::EmptyName);
         }
         let url = normalize_url(url)?;
-        if price_kopecks.is_some_and(|price| price < 0) {
+        if [price_kopecks, price_max_kopecks]
+            .into_iter()
+            .flatten()
+            .any(|price| price < 0)
+        {
             return Err(CardError::NegativePrice);
+        }
+        if price_max_kopecks.is_some_and(|max| price_kopecks.is_none_or(|min| min > max)) {
+            return Err(CardError::InvalidPriceRange);
         }
         if wish_strength.is_some_and(|strength| !(0..=10).contains(&strength)) {
             return Err(CardError::InvalidWishStrength);
@@ -60,6 +70,7 @@ impl WishCard {
             note,
             url,
             price_kopecks,
+            price_max_kopecks,
             wish_strength,
         })
     }
@@ -82,6 +93,10 @@ impl WishCard {
 
     pub(crate) fn price_kopecks(&self) -> Option<i64> {
         self.price_kopecks
+    }
+
+    pub(crate) fn price_max_kopecks(&self) -> Option<i64> {
+        self.price_max_kopecks
     }
 
     pub(crate) fn wish_strength(&self) -> Option<i64> {

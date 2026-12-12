@@ -182,8 +182,9 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
       <label>Название <input name="name" required maxlength="80" autocomplete="off" autofocus></label>
       <label>Тип желания <select name="category"><option value="gift">Подарок</option><option value="together">Вместе</option></select></label>
       <label class="full">Описание (необязательно) <textarea name="note" rows="2" maxlength="300"></textarea></label>
-      <label>Ссылка <input name="url" type="url" placeholder="https://…"></label>
-      <label>Цена, ₽ <input name="price" inputmode="decimal" placeholder="1499,90"></label>
+      <label class="full">Ссылка <input name="url" type="url" placeholder="https://…"></label>
+      <label>Цена или «от», ₽ <input name="price" inputmode="decimal" placeholder="1499,90"></label>
+      <label hidden>До, ₽ <input name="price_max" inputmode="decimal" placeholder="Для диапазона" disabled></label>
     </div>
     <fieldset id="desire-fields">
       <legend>Насколько хочется сейчас</legend>
@@ -197,7 +198,7 @@ dialog{background:var(--paper);color:var(--ink);width:min(42rem,calc(100% - 1.5r
 </dialog>
 
 <p id="status" class="toast" role="status" aria-atomic="true"></p>
-<script src="album-profile.js?v=owner-palette"></script>
-<script src="wishes.js?v=packed-cards"></script>
+<script src="album-profile.js?v=price-range"></script>
+<script src="wishes.js?v=price-range"></script>
 </body>
 </html>

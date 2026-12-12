@@ -219,6 +219,7 @@ profileForm.addEventListener('submit', async event => {
 });
 
 const previewPrice = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'});
+const previewRangeStart = new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const heartShape = 'M1 3h2V1h4v2h2V1h4v2h2v6h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z';
 const heartInset = 'M3 4h2V3h1v2h4V3h1v1h2v4h-2v2H9v2H7v-2H5V8H3z';
 
@@ -268,7 +269,11 @@ function renderWishDetails(card, wish, list) {
   if (Number.isSafeInteger(wish.price_kopecks) && wish.price_kopecks >= 0) {
     const price = card.querySelector('.wish-price');
     price.hidden = false;
-    price.textContent = wish.price_kopecks === 0 ? 'Бесплатно' : previewPrice.format(wish.price_kopecks / 100);
+    if (Number.isSafeInteger(wish.price_max_kopecks)) {
+      price.textContent = `${previewRangeStart.format(wish.price_kopecks / 100)}–${previewPrice.format(wish.price_max_kopecks / 100)}`;
+    } else {
+      price.textContent = wish.price_kopecks === 0 ? 'Бесплатно' : previewPrice.format(wish.price_kopecks / 100);
+    }
   }
   const url = httpUrl(wish.url ?? '');
   if (url) {
